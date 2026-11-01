@@ -1,0 +1,1322 @@
+"""Bouwt Statenweg 115A in Blender uit de Floorplanner-data en rendert een set beelden.
+
+Gebruik:
+  blender --background --python tools/blender_build.py -- bron/funda/statenweg-115a.fml renders/ [--samples 128] [--only woonkamer]
+
+Het .blend-bestand wordt naast de renders opgeslagen, zodat je het in Blender verder kunt aanpassen.
+Coördinaten: Floorplanner in cm met y naar beneden; Blender in meters met y naar boven.
+"""
+import argparse
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fml import load, room_name, openings, polygon_area  # noqa: E402
+
+FLOORS = {"Derde Verdieping": 0.0, "Vierde Verdieping": 2.77}
+SKIP_WALLS = {("DV", 41)}  # lage kast met vier deurtjes achter het TV-meubel
+GLASS_DOORS = {"17bca75eafd741e7b36f796259b590976391b5a0", "5eed19e75b817e0185f83ae0c673e1f0680ca5f7"}
+TILED = {"badkamer", "toilet"}
+
+
+def P(x, y):
+    """Floorplanner-cm naar Blender-meters."""
+    return Vector((x / 100, -y / 100))
+
+
+# ---------------------------------------------------------------- materialen
+
+def principled(name, color, rough=0.5, metal=0.0, **extra):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    for k, v in extra.items():
+        b.inputs[k].default_value = v
+    return m
+
+
+def planks(name, light, dark, plank=(1.2, 0.19), tile=False):
+    """Vloer met planken of tegels via een brick-texture, met wat kleurvariatie."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.offset = 0.5 if not tile else 0.0
+    brick.inputs["Scale"].default_value = 1.0
+    brick.inputs["Brick Width"].default_value = plank[0]
+    brick.inputs["Row Height"].default_value = plank[1]
+    brick.inputs["Mortar Size"].default_value = 0.002 if not tile else 0.003
+    brick.inputs["Bias"].default_value = 0.0
+    brick.inputs["Color1"].default_value = (*light, 1)
+    brick.inputs["Color2"].default_value = (*dark, 1)
+    brick.inputs["Mortar"].default_value = tuple(c * 0.75 for c in dark) + (1,)
+    nt.links.new(coord.outputs["Object"], brick.inputs["Vector"])
+    if not tile:
+        # houtnerf: uitgerekte noise over de lengte van de plank
+        mapping = nt.nodes.new("ShaderNodeMapping")
+        mapping.inputs["Scale"].default_value = (1, 18, 1)
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 6
+        noise.inputs["Detail"].default_value = 8
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = 0.25
+        nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+        nt.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+        nt.links.new(brick.outputs["Color"], mix.inputs["A"])
+        nt.links.new(noise.outputs["Color"], mix.inputs["B"])
+        nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = 0.45
+    else:
+        nt.links.new(brick.outputs["Color"], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = 0.25
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.15
+    nt.links.new(brick.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def glass():
+    m = bpy.data.materials.new("glas")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    out = nt.nodes["Material Output"]
+    # dun glas: doorzichtig zonder breking, met een beetje reflectie
+    transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+    gloss = nt.nodes.new("ShaderNodeBsdfGlossy")
+    gloss.inputs["Roughness"].default_value = 0.0
+    fres = nt.nodes.new("ShaderNodeFresnel")
+    fres.inputs["IOR"].default_value = 1.25
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fres.outputs[0], mix.inputs[0])
+    nt.links.new(transp.outputs[0], mix.inputs[1])
+    nt.links.new(gloss.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def fabric(name, color, scale=180):
+    """Geweven stof: basiskleur met fijne noise in kleur en reliëf."""
+    m = principled(name, color, 0.95)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = 4
+    ramp = nt.nodes.new("ShaderNodeMix")
+    ramp.data_type = "RGBA"
+    ramp.inputs["A"].default_value = tuple(c * 0.7 for c in color) + (1,)
+    ramp.inputs["B"].default_value = tuple(min(1, c * 1.25) for c in color) + (1,)
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Factor"])
+    nt.links.new(ramp.outputs["Result"], b.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.3
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Sheen Weight"].default_value = 0.15
+    b.inputs["Sheen Tint"].default_value = (*color, 1)
+    return m
+
+
+def walnut():
+    """Walnoot met duidelijke nerf, zoals de salontafel en het TV-meubel."""
+    m = bpy.data.materials.new("walnoot")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (0.6, 12, 0.6)
+    wave = nt.nodes.new("ShaderNodeTexNoise")
+    wave.inputs["Scale"].default_value = 9
+    wave.inputs["Detail"].default_value = 10
+    wave.inputs["Roughness"].default_value = 0.65
+    ramp = nt.nodes.new("ShaderNodeMix")
+    ramp.data_type = "RGBA"
+    ramp.inputs["A"].default_value = (0.13, 0.05, 0.022, 1)
+    ramp.inputs["B"].default_value = (0.32, 0.14, 0.06, 1)
+    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+    nt.links.new(mapping.outputs["Vector"], wave.inputs["Vector"])
+    nt.links.new(wave.outputs["Fac"], ramp.inputs["Factor"])
+    nt.links.new(ramp.outputs["Result"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.3
+    b.inputs["Coat Weight"].default_value = 0.3
+    return m
+
+
+def screen():
+    """TV-scherm: zwart glanzend met een zwakke gloed, alsof hij aanstaat."""
+    m = bpy.data.materials.new("tv scherm")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.01, 0.01, 0.012, 1)
+    b.inputs["Roughness"].default_value = 0.05
+    b.inputs["Emission Color"].default_value = (0.08, 0.12, 0.2, 1)
+    b.inputs["Emission Strength"].default_value = 0.5
+    return m
+
+
+def block_rug():
+    """Crème kleed met een bruin blokkenpatroon, zoals op de foto."""
+    m = bpy.data.materials.new("kleed blokken")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3
+    warp = nt.nodes.new("ShaderNodeMix")
+    warp.data_type = "VECTOR"
+    warp.inputs["Factor"].default_value = 0.04
+    nt.links.new(coord.outputs["Object"], warp.inputs["A"])
+    nt.links.new(noise.outputs["Color"], warp.inputs["B"])
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.inputs["Scale"].default_value = 1
+    brick.inputs["Brick Width"].default_value = 0.42
+    brick.inputs["Row Height"].default_value = 0.2
+    brick.inputs["Mortar Size"].default_value = 0.06
+    brick.inputs["Color1"].default_value = (0.62, 0.55, 0.43, 1)
+    brick.inputs["Color2"].default_value = (0.3, 0.17, 0.07, 1)
+    brick.inputs["Mortar"].default_value = (0.3, 0.17, 0.07, 1)
+    brick.inputs["Bias"].default_value = -0.6
+    brick.offset = 0.5
+    nt.links.new(warp.outputs["Result"], brick.inputs["Vector"])
+    nt.links.new(brick.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 1.0
+    b.inputs["Sheen Weight"].default_value = 0.3
+    return m
+
+
+def limewash(name, color):
+    """Kalkverf: matte muurverf met een rustige, wolkige kleurvariatie."""
+    m = principled(name, color, 0.95)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.5
+    noise.inputs["Detail"].default_value = 6
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["A"].default_value = tuple(c * 0.82 for c in color) + (1,)
+    mix.inputs["B"].default_value = tuple(min(1, c * 1.15) for c in color) + (1,)
+    nt.links.new(noise.outputs["Fac"], mix.inputs["Factor"])
+    nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+    return m
+
+
+def emissive(name, color, strength):
+    m = principled(name, color, 0.5)
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = (*color, 1)
+    b.inputs["Emission Strength"].default_value = strength
+    return m
+
+
+def materials():
+    return {
+        "muur": principled("muur", (0.86, 0.85, 0.82), 0.85),
+        "plafond": principled("plafond", (0.9, 0.9, 0.88), 0.9),
+        "pvc": planks("pvc eiken", (0.32, 0.19, 0.095), (0.26, 0.15, 0.075), plank=(1.5, 0.22)),
+        "tegel": planks("tegel", (0.55, 0.55, 0.53), (0.52, 0.52, 0.5), plank=(0.6, 0.6), tile=True),
+        "balkon": planks("balkontegel", (0.42, 0.41, 0.39), (0.38, 0.37, 0.35), plank=(0.5, 0.5), tile=True),
+        "dek": principled("dekvloer", (0.3, 0.3, 0.3), 0.9),
+        "dak": principled("bitumen dak", (0.06, 0.06, 0.06), 0.9),
+        "kozijn": principled("kozijn", (0.93, 0.93, 0.92), 0.35),
+        "glas": glass(),
+        "deur": principled("deur", (0.92, 0.92, 0.9), 0.4),
+        "keuken": principled("keukenfront", (0.82, 0.82, 0.8), 0.35),
+        "blad": principled("werkblad", (0.035, 0.035, 0.037), 0.3),
+        "achterwand": principled("achterwand", (0.3, 0.3, 0.3), 0.4),
+        "zwart": principled("zwart", (0.03, 0.03, 0.03), 0.3),
+        "metaal": principled("metaal", (0.75, 0.75, 0.75), 0.25, 1.0),
+        "sanitair": principled("sanitair", (0.95, 0.95, 0.95), 0.08),
+        "stof": principled("bankstof", (0.42, 0.42, 0.4), 0.95),
+        "eiken": principled("eiken meubel", (0.36, 0.2, 0.09), 0.45),
+        "kleed": fabric("vloerkleed", (0.55, 0.48, 0.38), 90),
+        "linnen": principled("beddengoed", (0.88, 0.86, 0.82), 0.95),
+        "groen": principled("plant", (0.12, 0.3, 0.12), 0.6),
+        "pot": principled("pot", (0.75, 0.68, 0.6), 0.7),
+        "boom": principled("bladerdak", (0.12, 0.26, 0.07), 0.8),
+        "regalo": fabric("regalo roest", (0.2, 0.075, 0.035)),
+        "domaso": fabric("domaso roest tweed", (0.14, 0.06, 0.035), 260),
+        "noten": principled("notenhout", (0.11, 0.045, 0.02), 0.45),
+        "walnoot": walnut(),
+        "scherm": screen(),
+        "kleed blok": block_rug(),
+        "riet": fabric("rieten mand", (0.45, 0.33, 0.18), 60),
+        "terracotta": limewash("terracotta kalkverf", (0.34, 0.13, 0.065)),
+        "olijf": principled("olijfgroen", (0.16, 0.17, 0.09), 0.7),
+        "zand": limewash("zand", (0.47, 0.38, 0.28)),
+        "donkergroen": limewash("donkergroen", (0.035, 0.075, 0.05)),
+        "kastwit": principled("kast wit", (0.78, 0.77, 0.74), 0.4),
+        "naad": principled("naad", (0.2, 0.2, 0.2), 0.8),
+        "messing": principled("messing", (0.8, 0.58, 0.3), 0.3, 1.0),
+        "spiegel": principled("spiegel", (0.95, 0.95, 0.95), 0.02, 1.0),
+        "leer": principled("cognac leer", (0.3, 0.12, 0.04), 0.45),
+        "slaapbank": fabric("slaapbank grijs", (0.2, 0.2, 0.19), 150),
+        "loper": block_rug(),
+        "leisteen": principled("leisteen", (0.05, 0.05, 0.05), 0.6),
+        "papier": principled("papier", (0.85, 0.83, 0.78), 0.9),
+        "boek1": principled("boek 1", (0.35, 0.12, 0.05), 0.7),
+        "boek2": principled("boek 2", (0.08, 0.14, 0.2), 0.7),
+        "boek3": principled("boek 3", (0.5, 0.38, 0.15), 0.7),
+        "kunst1": principled("print terracotta", (0.42, 0.16, 0.07), 0.9),
+        "kunst2": principled("print oker", (0.6, 0.4, 0.1), 0.9),
+        "kunst3": principled("print blauw", (0.1, 0.18, 0.3), 0.9),
+        "gloei": emissive("gloeilamp", (1.0, 0.75, 0.45), 8),
+        "lampkap": emissive("lampkap linnen", (0.95, 0.85, 0.7), 1.2),
+        "vuur": emissive("vuur", (1.0, 0.35, 0.08), 6),
+    }
+
+
+# ---------------------------------------------------------------- geometrie
+
+def collection(name, parent=None):
+    c = bpy.data.collections.new(name)
+    (parent or bpy.context.scene.collection).children.link(c)
+    return c
+
+
+def box(name, center, size, angle, mat, coll, shadow=True):
+    """Blok met middelpunt-onderkant op center (x, y, z) in meters."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= size[0]
+        v.co.y *= size[1]
+        v.co.z = (v.co.z + 0.5) * size[2]
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    ob.rotation_euler.z = angle
+    me.materials.append(mat)
+    ob.visible_shadow = shadow
+    coll.objects.link(ob)
+    return ob
+
+
+def slab(name, pts, z0, z1, mat, coll):
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    verts = [bm.verts.new((p.x, p.y, z0)) for p in pts]
+    face = bm.faces.new(verts)
+    bmesh.ops.recalc_face_normals(bm, faces=[face])
+    if face.normal.z > 0:
+        face.normal_flip()
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    top = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=top, vec=(0, 0, z1 - z0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    me.materials.append(mat)
+    coll.objects.link(ob)
+    return ob
+
+
+def cylinder(name, center, radius, height, mat, coll, verts=24):
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=verts, radius1=radius, radius2=radius, depth=height)
+    bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, height / 2))
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    me.materials.append(mat)
+    coll.objects.link(ob)
+    for f in me.polygons:
+        f.use_smooth = True
+    return ob
+
+
+def local(origin, angle, u, v, z=0.0):
+    """Punt op afstand u langs en v haaks op een richting, vanaf origin."""
+    c, s = math.cos(angle), math.sin(angle)
+    return Vector((origin.x + c * u - s * v, origin.y + s * u + c * v, z))
+
+
+# ---------------------------------------------------------------- muren met openingen
+
+def build_walls(ds, base, floor_h, M, coll):
+    oc = collection(coll.name + " kozijnen", coll)
+    for i, w in enumerate(ds["walls"]):
+        if (ds["name"], i) in SKIP_WALLS:
+            continue
+        a, b = P(w["a"]["x"], w["a"]["y"]), P(w["b"]["x"], w["b"]["y"])
+        length = (b - a).length
+        if length < 0.005:
+            continue
+        ang = math.atan2(b.y - a.y, b.x - a.x)
+        t = w["thickness"] / 100
+        # muren tot het plafond (de tekening heeft per ruimte iets andere hoogtes), behalve lage kastwanden
+        h = floor_h if w["az"]["h"] > 200 else w["az"]["h"] / 100
+        ops = []
+        for o in w["openings"]:
+            uc = o["t"] * length
+            ops.append((uc - o["width"] / 200, uc + o["width"] / 200, o.get("z", 0) / 100,
+                        (o.get("z", 0) + o["z_height"]) / 100, o))
+        ops.sort(key=lambda x: x[0])
+        # volle stukken tussen de openingen; de uiteinden een halve dikte verlengd voor dichte hoeken
+        u, pieces = -t / 2, []
+        for u0, u1, z0, z1, _ in ops:
+            if u0 > u:
+                pieces.append((u, u0, 0, h))
+            if z0 > 0:
+                pieces.append((u0, u1, 0, z0))
+            if z1 < h:
+                pieces.append((u0, u1, z1, h))
+            u = max(u, u1)
+        if u < length + t / 2:
+            pieces.append((u, length + t / 2, 0, h))
+        for k, (u0, u1, z0, z1) in enumerate(pieces):
+            box(f"muur {i}.{k}", local(a, ang, (u0 + u1) / 2, 0, base + z0), (u1 - u0, t, z1 - z0), ang, M["muur"], coll)
+        for u0, u1, z0, z1, o in ops:
+            build_opening(f"{o['type']} {i}", a, ang, u0, u1, base + z0, base + z1, t, o, M, oc)
+
+
+def build_opening(name, a, ang, u0, u1, z0, z1, t, o, M, coll):
+    f, d = 0.06, min(t, 0.12)  # kozijnbreedte en -diepte
+    w, h = u1 - u0, z1 - z0
+    uc = (u0 + u1) / 2
+    box(name + " stijl L", local(a, ang, u0 + f / 2, 0, z0), (f, d, h), ang, M["kozijn"], coll)
+    box(name + " stijl R", local(a, ang, u1 - f / 2, 0, z0), (f, d, h), ang, M["kozijn"], coll)
+    box(name + " bovendorpel", local(a, ang, uc, 0, z1 - f), (w - 2 * f, d, f), ang, M["kozijn"], coll)
+    if o["type"] == "window":
+        box(name + " onderdorpel", local(a, ang, uc, 0, z0), (w - 2 * f, d, f), ang, M["kozijn"], coll)
+        box(name + " glas", local(a, ang, uc, 0, z0 + f), (w - 2 * f, 0.012, h - 2 * f), ang, M["glas"], coll, shadow=False)
+        box(name + " vensterbank", local(a, ang, uc, 0, z0 - 0.02), (w + 0.04, t + 0.04, 0.02), ang, M["kozijn"], coll)
+    elif o["refid"] in GLASS_DOORS:
+        box(name + " glas", local(a, ang, uc, 0, z0), (w - 2 * f, 0.012, h - f), ang, M["glas"], coll, shadow=False)
+    else:
+        # binnendeur: dicht, met greep aan de kant tegenover het scharnier
+        leaf = w - 2 * f
+        side = 1 if o.get("mirrored", [0, 0])[0] else -1
+        box(name + " deurblad", local(a, ang, uc, 0, z0), (leaf, 0.04, h - f), ang, M["deur"], coll)
+        for sv in (-1, 1):
+            box(name + " greep", local(a, ang, uc - side * (leaf / 2 - 0.08), sv * 0.035, z0 + 1.02), (0.12, 0.02, 0.02), ang, M["zwart"], coll)
+
+
+# ---------------------------------------------------------------- inrichting uit de tekening
+
+ITEM_KINDS = {
+    "ed40316557ad": "hek", "7f4bebad7871": "trap", "db74ce14813e": "aanrecht",
+    "d9692025db0d": "kookplaat", "79b71be64f8b": "spoelbak", "5e60836dcd1c": "hoge kast",
+    "0bc292f3fa35": "hoge kast", "33e2521c0692": "cv-ketel", "e619dab81200": "radiator",
+    "20efcf0a59e6": "toilet", "b403849fe168": "bad", "027f20642dd3": "wastafel",
+    "031024e00569": "wasmachine", "05dfa289f4a5": "fontein",
+}
+
+
+def build_items(ds, base, M, coll, floor_h):
+    for n, it in enumerate(ds["items"]):
+        kind = ITEM_KINDS.get(it["refid"][:12])
+        if not kind:
+            continue
+        c = P(it["x"], it["y"])
+        ang = -math.radians(it.get("rotation", 0))
+        w, d = it["width"] / 100, it["height"] / 100
+        h = (it.get("z_height") or 1) / 100
+        at = Vector((c.x, c.y, base))
+        name = f"{kind} {n}"
+        if kind == "hek":
+            box(name + " regel", at + Vector((0, 0, 1.0)), (w, 0.04, 0.04), ang, M["zwart"], coll)
+            box(name + " onder", at + Vector((0, 0, 0.08)), (w, 0.03, 0.03), ang, M["zwart"], coll)
+            for k in range(int(w / 0.12) + 1):
+                u = -w / 2 + k * w / max(1, int(w / 0.12))
+                box(name + f" spijl {k}", local(at, ang, u, 0, base), (0.015, 0.015, 1.0), ang, M["zwart"], coll)
+        elif kind == "trap":
+            steps = 15
+            for k in range(steps):
+                box(f"{name} trede {k}", local(at, ang, 0, -d / 2 + (k + 0.5) * d / steps, base),
+                    (w, d / steps + 0.02, (k + 1) * floor_h / steps), ang, M["eiken"], coll)
+        elif kind == "aanrecht":
+            box(name, at, (w, d, 0.86), ang, M["keuken"], coll)
+            box(name + " blad", at + Vector((0, 0, 0.86)), (w + 0.02, d + 0.02, 0.04), ang, M["blad"], coll)
+            box(name + " achterwand", local(at, ang, 0, d / 2 - 0.005, base + 0.9), (w, 0.01, 0.6), ang, M["achterwand"], coll)
+        elif kind == "kookplaat":
+            box(name, at + Vector((0, 0, 0.9)), (w, d, 0.006), ang, M["zwart"], coll)
+            box(name + " afzuigkap", local(at, ang, 0, 0.1, base + 1.55), (0.8, 0.4, 0.35), ang, M["zwart"], coll)
+        elif kind == "spoelbak":
+            box(name, at + Vector((0, 0, 0.9)), (w, d, 0.004), ang, M["metaal"], coll)
+            cylinder(name + " kraan", local(at, ang, 0, d / 2 - 0.04, base + 0.9), 0.015, 0.3, M["metaal"], coll)
+        elif kind == "hoge kast":
+            box(name, at, (w, d, 2.2), ang, M["keuken"], coll)
+        elif kind == "cv-ketel":
+            box(name, at + Vector((0, 0, 1.0)), (w, d, 0.73), ang, M["sanitair"], coll)
+        elif kind == "radiator":
+            box(name, at + Vector((0, 0, 0.3)), (w, d, 0.9), ang, M["metaal"], coll)
+        elif kind == "toilet":
+            box(name + " pot", at, (0.36, 0.5, 0.4), ang, M["sanitair"], coll)
+        elif kind == "bad":
+            box(name, at, (w, d, 0.56), ang, M["sanitair"], coll)
+        elif kind in ("wastafel", "fontein"):
+            box(name + " meubel", at + Vector((0, 0, 0.45)), (w, d, 0.4), ang, M["eiken"], coll)
+            box(name + " bak", at + Vector((0, 0, 0.85)), (w, d, 0.04), ang, M["sanitair"], coll)
+        elif kind == "wasmachine":
+            box(name, at, (w, d, 0.85), ang, M["sanitair"], coll)
+        elif kind == "bureau":
+            box(name + " blad", at + Vector((0, 0, 0.72)), (w, d, 0.03), ang, M["eiken"], coll)
+            for sx in (-1, 1):
+                box(name + f" poot {sx}", local(at, ang, sx * (w / 2 - 0.03), 0, base), (0.04, d - 0.06, 0.72), ang, M["zwart"], coll)
+
+
+# ---------------------------------------------------------------- styling (niet in de tekening)
+
+def table(name, at, ang, M, coll, w, d, h, round_top=False, wood="eiken"):
+    if round_top:
+        cylinder(name + " blad", at + Vector((0, 0, h - 0.03)), w / 2, 0.03, M[wood], coll, 48)
+        cylinder(name + " voet", at, 0.05, h - 0.03, M["zwart"], coll)
+        return
+    box(name + " blad", at + Vector((0, 0, h - 0.04)), (w, d, 0.04), ang, M[wood], coll)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(name + " poot", local(at, ang, sx * (w / 2 - 0.06), sy * (d / 2 - 0.06), at.z), (0.05, 0.05, h - 0.04), ang, M["zwart"], coll)
+
+
+def bed(name, at, ang, M, coll, w=1.8, l=2.1):
+    box(name + " frame", local(at, ang, 0, 0, at.z), (w, l, 0.35), ang, M["eiken"], coll)
+    box(name + " matras", local(at, ang, 0, 0.02, at.z + 0.35), (w - 0.04, l - 0.08, 0.2), ang, M["linnen"], coll)
+    box(name + " hoofdbord", local(at, ang, 0, -l / 2 + 0.04, at.z), (w + 0.1, 0.08, 1.05), ang, M["stof"], coll)
+    for s in (-1, 1):
+        box(name + f" kussen {s}", local(at, ang, s * w / 4, -l / 2 + 0.3, at.z + 0.55), (w / 2 - 0.1, 0.4, 0.12), ang, M["linnen"], coll)
+        box(name + f" nachtkastje {s}", local(at, ang, s * (w / 2 + 0.3), -l / 2 + 0.25, at.z), (0.45, 0.4, 0.5), ang, M["eiken"], coll)
+
+
+def leafy(ob, strength):
+    tex = bpy.data.textures.get("bladeren") or bpy.data.textures.new("bladeren", "CLOUDS")
+    tex.noise_scale = 0.35
+    disp = ob.modifiers.new("bladeren", "DISPLACE")
+    disp.texture = tex
+    disp.strength = strength
+    for p in ob.data.polygons:
+        p.use_smooth = True
+
+
+def plant(name, at, M, coll, h=1.3):
+    cylinder(name + " pot", at, 0.18, 0.4, M["pot"], coll)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.38, location=(at.x, at.y, at.z + 0.4 + h / 2))
+    ob = bpy.context.active_object
+    leafy(ob, 0.12)
+    ob.name = name + " blad"
+    ob.scale.z = h / 0.76
+    ob.data.materials.append(M["groen"])
+    for c in ob.users_collection:
+        c.objects.unlink(ob)
+    coll.objects.link(ob)
+
+
+def pebble_table(name, at, ang, M, coll, w=1.15, d=0.8, h=0.42):
+    """Walnoten salontafel in afgeronde driehoeksvorm (kiezel) met drie schuine, taps toelopende poten."""
+    pts = []
+    for k in range(64):
+        t = 2 * math.pi * k / 64
+        # afgeronde driehoek: cirkel met een derde harmonische
+        r = 1 + 0.14 * math.cos(3 * t)
+        pts.append(local(at, ang, w / 2 * r * math.cos(t), d / 2 * r * math.sin(t)))
+    top = slab(name + " blad", [Vector((p.x, p.y)) for p in pts], at.z + h - 0.035, at.z + h, M["walnoot"], coll)
+    bev = top.modifiers.new("rond", "BEVEL")
+    bev.width = 0.012
+    bev.segments = 3
+    for k in range(3):
+        t = 2 * math.pi * k / 3
+        p = local(at, ang, w / 2 * 0.62 * math.cos(t), d / 2 * 0.62 * math.sin(t), at.z)
+        leg = cylinder(name + f" poot {k}", p, 0.018, h - 0.035, M["walnoot"], coll, 12)
+        leg.rotation_euler = (math.radians(8) * math.sin(t + ang), -math.radians(8) * math.cos(t + ang), 0)
+
+
+def tv_meubel(at, ang, M, coll, w=1.8, d=0.42):
+    """Walnoten TV-meubel: open vakken links, twee geribbelde deuren rechts, schuine poten.
+
+    Lokaal: u langs het meubel, v naar voren (de kant waar je naar kijkt).
+    """
+    wood, z0, hb = M["walnoot"], at.z + 0.14, 0.4
+    box("tv-meubel kast", local(at, ang, 0, 0, z0), (w, d, hb), ang, wood, coll)
+    box("tv-meubel blad", local(at, ang, 0, 0, z0 + hb), (w + 0.03, d + 0.02, 0.025), ang, wood, coll)
+    # open vakken links: uitsparing met een tussenplank
+    box("tv-meubel vak", local(at, ang, w / 2 - 0.33, d / 2 - 0.15, z0 + 0.03), (0.6, 0.3, hb - 0.06), ang, M["zwart"], coll)
+    box("tv-meubel plank", local(at, ang, w / 2 - 0.33, d / 2 - 0.15, z0 + 0.2), (0.6, 0.3, 0.02), ang, wood, coll)
+    # deuren met verticale ribbels
+    for k in range(2):
+        u0 = -w / 2 + 0.02 + k * (w - 0.7) / 2
+        dw = (w - 0.7) / 2
+        for r in range(int(dw / 0.025)):
+            box("tv-meubel ribbel", local(at, ang, u0 + 0.0125 + r * 0.025, d / 2 + 0.004, z0 + 0.03), (0.018, 0.008, hb - 0.06), ang, wood, coll)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            leg = box("tv-meubel poot", local(at, ang, su * (w / 2 - 0.12), sv * (d / 2 - 0.08), at.z), (0.045, 0.045, 0.15), ang, wood, coll)
+            leg.rotation_euler.x = sv * math.radians(10)
+    # TV (55 inch) op een gebogen voet, met twee zwarte speakers
+    top = z0 + hb + 0.025
+    box("tv voet", local(at, ang, 0, 0.02, top), (0.7, 0.2, 0.012), ang, M["zwart"], coll)
+    box("tv", local(at, ang, 0, -0.04, top + 0.06), (1.23, 0.04, 0.72), ang, M["zwart"], coll)
+    box("tv scherm", local(at, ang, 0, -0.019, top + 0.075), (1.2, 0.002, 0.69), ang, M["scherm"], coll)
+    for su in (-1, 1):
+        cylinder(f"speaker {su}", local(at, ang, su * 0.78, 0, top), 0.045, 0.34, M["zwart"], coll, 16)
+
+
+def strelitzia(name, at, M, coll):
+    """Paradijsvogelplant in een rieten mand: grote, schuin omhoog staande bladeren."""
+    cylinder(name + " mand", at, 0.2, 0.36, M["riet"], coll, 24)
+    import random
+    rnd = random.Random(7)
+    for k in range(9):
+        a = rnd.uniform(0, 2 * math.pi)
+        tilt = rnd.uniform(10, 35)
+        hgt = rnd.uniform(1.0, 1.6)
+        stem = cylinder(f"{name} steel {k}", at + Vector((0, 0, 0.3)), 0.008, hgt, M["groen"], coll, 6)
+        stem.rotation_euler = (math.radians(tilt) * math.cos(a), math.radians(tilt) * math.sin(a), 0)
+        ti = math.radians(tilt)
+        tip = at + Vector((math.sin(ti) * math.sin(a) * hgt, -math.sin(ti) * math.cos(a) * hgt, 0.3 + hgt * math.cos(ti)))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.5, location=tip)
+        leafo = bpy.context.active_object
+        leafo.name = f"{name} blad {k}"
+        leafo.scale = (0.03, 0.17, 0.45)
+        leafo.rotation_euler = (math.radians(tilt) * math.cos(a), math.radians(tilt) * math.sin(a), a)
+        leafo.data.materials.append(M["groen"])
+        for p in leafo.data.polygons:
+            p.use_smooth = True
+        for c in leafo.users_collection:
+            c.objects.unlink(leafo)
+        coll.objects.link(leafo)
+
+
+def cone(name, center, r1, r2, h, mat, coll, segs=32):
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=segs, radius1=r1, radius2=r2, depth=h)
+    bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, h / 2))
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    me.materials.append(mat)
+    for f in me.polygons:
+        f.use_smooth = True
+    coll.objects.link(ob)
+    return ob
+
+
+def point_light(name, loc, energy, coll, color=(1.0, 0.78, 0.55), size=0.04):
+    li = bpy.data.lights.new(name, "POINT")
+    li.energy = energy
+    li.color = color
+    li.shadow_soft_size = size
+    ob = bpy.data.objects.new(name, li)
+    ob.location = loc
+    coll.objects.link(ob)
+    return ob
+
+
+def pendant(name, xy, ceiling, M, coll, drop=0.9):
+    """Hanglamp: snoer, open kap in messing, warm licht eronder."""
+    z = ceiling - drop
+    cylinder(name + " snoer", Vector((xy.x, xy.y, z + 0.2)), 0.004, drop - 0.2, M["zwart"], coll, 6)
+    cone(name + " kap", Vector((xy.x, xy.y, z)), 0.24, 0.05, 0.2, M["messing"], coll)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.05, location=(xy.x, xy.y, z + 0.06))
+    bulb = bpy.context.active_object
+    bulb.name = name + " lamp"
+    bulb.data.materials.append(M["gloei"])
+    for c in bulb.users_collection:
+        c.objects.unlink(bulb)
+    coll.objects.link(bulb)
+    point_light(name + " licht", Vector((xy.x, xy.y, z - 0.02)), 60, coll)
+
+
+def floor_lamp(name, at, M, coll, h=1.55):
+    cylinder(name + " voet", at, 0.16, 0.02, M["zwart"], coll, 24)
+    cylinder(name + " stang", at, 0.012, h, M["messing"], coll, 8)
+    cone(name + " kap", at + Vector((0, 0, h - 0.12)), 0.22, 0.18, 0.3, M["lampkap"], coll)
+    point_light(name + " licht", at + Vector((0, 0, h)), 45, coll, size=0.1)
+
+
+def wall_light(name, at, ang, M, coll):
+    box(name, local(at, ang, 0, 0.04, at.z), (0.12, 0.08, 0.2), ang, M["messing"], coll)
+    box(name + " glas", local(at, ang, 0, 0.085, at.z + 0.03), (0.1, 0.01, 0.14), ang, M["gloei"], coll)
+    point_light(name + " licht", local(at, ang, 0, 0.2, at.z + 0.1), 25, coll)
+
+
+def frame(name, at, ang, w, h, art, M, coll):
+    """Ingelijste print aan de muur; at is het midden-onder van de lijst, tegen de muur."""
+    box(name + " lijst", local(at, ang, 0, 0.015, at.z), (w, 0.03, h), ang, M["zwart"], coll)
+    box(name + " passe-partout", local(at, ang, 0, 0.031, at.z + 0.03), (w - 0.06, 0.004, h - 0.06), ang, M["papier"], coll)
+    box(name + " print", local(at, ang, 0, 0.034, at.z + 0.09), (w - 0.18, 0.004, h - 0.18), ang, art, coll)
+
+
+def wardrobe(name, at, ang, w, M, coll, d=0.6, h=2.2):
+    box(name, local(at, ang, 0, 0, at.z), (w, d, h), ang, M["kastwit"], coll)
+    n = max(2, round(w / 0.5))
+    for k in range(1, n):
+        u = -w / 2 + k * w / n
+        box(name + " naad", local(at, ang, u, d / 2 + 0.001, at.z + 0.02), (0.004, 0.004, h - 0.04), ang, M["naad"], coll)
+    for k in range(n):
+        u = -w / 2 + (k + 0.5) * w / n + (0.18 if k % 2 == 0 else -0.18) * w / n
+        box(name + " greep", local(at, ang, u, d / 2 + 0.012, at.z + 0.95), (0.015, 0.02, 0.35), ang, M["messing"], coll)
+
+
+def armchair(name, at, ang, mat, M, coll):
+    rounded(name + " zit", local(at, ang, 0, 0.03, at.z + 0.2), (0.62, 0.62, 0.22), ang, mat, coll, 0.06)
+    rounded(name + " rug", local(at, ang, 0, -0.3, at.z + 0.2), (0.72, 0.16, 0.62), ang, mat, coll, 0.07)
+    for s in (-1, 1):
+        rounded(name + " arm", local(at, ang, s * 0.33, 0, at.z + 0.2), (0.12, 0.72, 0.38), ang, mat, coll, 0.05)
+        for v in (-0.28, 0.28):
+            box(name + " poot", local(at, ang, s * 0.3, v, at.z), (0.035, 0.035, 0.2), ang, M["walnoot"], coll)
+
+
+def sofabed(name, at, ang, M, coll, w=2.0, d=0.95):
+    stof = M["slaapbank"]
+    rounded(name + " zit", local(at, ang, 0, 0.05, at.z + 0.15), (w - 0.2, d - 0.1, 0.3), ang, stof, coll, 0.05)
+    rounded(name + " rug", local(at, ang, 0, -d / 2 + 0.1, at.z + 0.15), (w, 0.2, 0.7), ang, stof, coll, 0.05)
+    for s in (-1, 1):
+        rounded(name + " arm", local(at, ang, s * (w / 2 - 0.08), 0, at.z + 0.15), (0.16, d, 0.5), ang, stof, coll, 0.05)
+        rounded(name + f" kussen {s}", local(at, ang, s * 0.45, -d / 2 + 0.28, at.z + 0.45), (0.45, 0.14, 0.42), ang, M["regalo"], coll, 0.06)
+    box(name + " plint", local(at, ang, 0, 0, at.z), (w - 0.1, d - 0.15, 0.15), ang, M["zwart"], coll)
+
+
+def office(name, at, ang, M, coll):
+    """Bureau 1,6 m met twee schermen, bureaulamp en bureaustoel; at = midden van het bureau, v = kant van de stoel."""
+    box(name + " blad", local(at, ang, 0, 0, at.z + 0.72), (1.6, 0.75, 0.035), ang, M["walnoot"], coll)
+    for s in (-1, 1):
+        box(name + " poot", local(at, ang, s * 0.75, 0, at.z), (0.05, 0.65, 0.72), ang, M["zwart"], coll)
+        scr = box(name + f" scherm {s}", local(at, ang, s * 0.31, -0.2, at.z + 0.86), (0.6, 0.025, 0.36), ang + s * math.radians(-12), M["zwart"], coll)
+        box(name + f" beeld {s}", local(at, ang, s * 0.31, -0.186, at.z + 0.875), (0.58, 0.002, 0.33), ang + s * math.radians(-12), M["scherm"], coll)
+        box(name + f" schermvoet {s}", local(at, ang, s * 0.31, -0.22, at.z + 0.755), (0.05, 0.05, 0.12), ang, M["zwart"], coll)
+    box(name + " toetsenbord", local(at, ang, 0, 0.08, at.z + 0.755), (0.44, 0.14, 0.02), ang, M["zwart"], coll)
+    # bureaustoel
+    c = local(at, ang, 0, 0.62, at.z)
+    cylinder(name + " stoelvoet", c, 0.3, 0.05, M["zwart"], coll, 5)
+    cylinder(name + " stoelkolom", c, 0.03, 0.45, M["metaal"], coll, 12)
+    rounded(name + " zitting", local(at, ang, 0, 0.62, at.z + 0.45), (0.5, 0.5, 0.08), ang, M["zwart"], coll, 0.03)
+    rounded(name + " rugleuning", local(at, ang, 0, 0.88, at.z + 0.55), (0.48, 0.07, 0.6), ang, M["zwart"], coll, 0.03)
+
+
+def shelves(name, at, ang, w, M, coll, d=0.32, h=2.0, n=5, books=True):
+    import random
+    rnd = random.Random(len(name))
+    for s in (-1, 1):
+        box(name + " zijkant", local(at, ang, s * (w / 2 - 0.01), 0, at.z), (0.02, d, h), ang, M["walnoot"], coll)
+    for k in range(n + 1):
+        z = at.z + k * (h - 0.02) / n
+        box(name + " plank", local(at, ang, 0, 0, z), (w, d, 0.02), ang, M["walnoot"], coll)
+        if books and k < n:
+            u = -w / 2 + 0.05
+            while u < w / 2 - 0.15 and rnd.random() > 0.08:
+                bw = rnd.uniform(0.02, 0.05)
+                bh = rnd.uniform(0.18, min(0.3, (h - 0.02) / n - 0.04))
+                box(name + " boek", local(at, ang, u + bw / 2, 0, z + 0.02), (bw, d * 0.8, bh), ang, M[rnd.choice(["boek1", "boek2", "boek3", "papier"])], coll)
+                u += bw + 0.003
+                if rnd.random() < 0.06:
+                    u += 0.2
+
+
+def stove(name, at, ang, M, coll, ceiling):
+    """Houtkachel met brandend vuur achter het glas en een rookkanaal naar het plafond."""
+    box(name, local(at, ang, 0, 0, at.z + 0.1), (0.5, 0.42, 0.85), ang, M["zwart"], coll)
+    box(name + " glas", local(at, ang, 0, 0.212, at.z + 0.3), (0.36, 0.004, 0.36), ang, M["vuur"], coll)
+    for s in (-1, 1):
+        box(name + " poot", local(at, ang, s * 0.2, 0, at.z), (0.04, 0.3, 0.1), ang, M["zwart"], coll)
+    cylinder(name + " pijp", local(at, ang, 0, -0.04, at.z + 0.95), 0.075, ceiling - at.z - 0.95, M["zwart"], coll)
+    box(name + " vloerplaat", local(at, ang, 0, 0.15, at.z), (0.8, 0.85, 0.008), ang, M["leisteen"], coll)
+    point_light(name + " vuurgloed", local(at, ang, 0, 0.3, at.z + 0.45), 25, coll, color=(1.0, 0.45, 0.15), size=0.15)
+
+
+def skin(name, x0, y0, x1, y1, z0, z1, mat, coll, base=0.0, t=0.02):
+    """Afwerklaag tegen een muur (verf, lambrisering of nieuwe wand), van punt tot punt in plattegrond-cm."""
+    a, b = P(x0, y0), P(x1, y1)
+    ang = math.atan2(b.y - a.y, b.x - a.x)
+    c = (a + b) / 2
+    return box(name, Vector((c.x, c.y, base + z0)), ((b - a).length, t, z1 - z0), ang, mat, coll)
+
+
+def stage(M, coll, coll4):
+    """Complete inrichting. Coördinaten in plattegrond-cm (y naar beneden), zoals in Floorplanner."""
+    z = 0.0
+    ceil3 = 2.65
+    z4 = FLOORS["Vierde Verdieping"]
+    ceil4 = z4 + 2.61
+
+    # ---------------- woonkamer, achterste deel: TV-hoek
+    # lage kast met vier deurtjes eruit (zie SKIP_WALLS); er komt een strakke terracotta wand voor in de plaats
+    skin("tv-wand terracotta", 398, -399, 744, -399, 0, ceil3, M["terracotta"], coll, t=0.06)
+    tv_meubel(Vector((*P(660, -424), z)), 0, M, coll)
+    strelitzia("paradijsvogel", Vector((*P(805, -400), z)), M, coll)
+    # Regalo met de rug naar het voorste deel, chaise langs het grote raam
+    regalo(Vector((*P(735, -714), z)), math.pi, M, coll)
+    slab("vloerkleed", [P(560, -690), P(890, -690), P(890, -455), P(560, -455)], z + 0.001, z + 0.012, M["kleed blok"], coll)
+    pebble_table("salontafel", Vector((*P(670, -530), z)), 0, M, coll, 1.0, 0.7)
+    floor_lamp("vloerlamp bank", Vector((*P(575, -700), z)), M, coll)
+
+    # ---------------- woonkamer, voorste deel: eten bij de hoekramen, houtkachel in de nis
+    stove("houtkachel", Vector((*P(318, -901), z)), -math.pi / 2, M, coll, ceil3)
+    table("eettafel", Vector((*P(585, -935), z)), 0, M, coll, 2.0, 0.95, 0.75, wood="walnoot")
+    for k, dx in enumerate((-62, 0, 62)):
+        domaso(f"domaso {k}", Vector((*P(585 + dx, -1010), z)), math.pi, M, coll)
+        domaso(f"domaso {k + 3}", Vector((*P(585 + dx, -860), z)), 0, M, coll)
+    pendant("hanglamp eettafel", P(585, -935), ceil3, M, coll)
+    shelves("boekenkast", Vector((*P(339, -1022), z)), -math.pi / 2, 1.3, M, coll, h=1.9)
+    plant("plant hoek", Vector((*P(790, -1000), z)), M, coll, 1.2)
+    armchair("leesfauteuil", Vector((*P(845, -790), z)), math.radians(45), M["leer"], M, coll)
+    floor_lamp("leeslamp", Vector((*P(890, -755), z)), M, coll, 1.45)
+
+    # ---------------- slaapkamer naast de woonkamer
+    skin("slaapkamer achterwand", 441, -9, 880, -9, 0, ceil3, M["zand"], coll)
+    bed("bed", Vector((*P(640, -122), z)), 0, M, coll)
+    wardrobe("kledingkast", Vector((*P(610, -318), z)), math.pi, 2.2, M, coll)
+    slab("kleed slaapkamer", [P(500, -270), P(780, -270), P(780, -60), P(500, -60)], z + 0.001, z + 0.01, M["kleed"], coll)
+    plant("plant slaapkamer", Vector((*P(840, -40), z)), M, coll, 0.9)
+    for s, x in ((-1, 520), (1, 760)):
+        cylinder(f"bedlamp {s} voet", Vector((*P(x, -40), z + 0.5)), 0.05, 0.25, M["messing"], coll, 16)
+        cone(f"bedlamp {s} kap", Vector((*P(x, -40), z + 0.72)), 0.12, 0.09, 0.18, M["lampkap"], coll)
+        point_light(f"bedlamp {s} licht", Vector((*P(x, -40), z + 0.8)), 12, coll)
+    frame("print boven bed", Vector((*P(640, -9), z + 1.25)), 0, 1.0, 0.7, M["kunst1"], M, coll)
+
+    # ---------------- kleine kamer: inloopkast
+    wardrobe("inloopkast links", Vector((*P(110, -163), z)), math.pi, 1.9, M, coll)
+    wardrobe("inloopkast rechts", Vector((*P(360, -163), z)), math.pi, 1.0, M, coll)
+    box("spiegel inloopkast", local(Vector((*P(418, -90), z)), math.pi / 2, 0, 0.01, z + 0.25), (0.5, 0.02, 1.6), math.pi / 2, M["spiegel"], coll)
+    rounded("poef", Vector((*P(250, -80), z)), (0.45, 0.45, 0.42), 0, M["leer"], coll, 0.08)
+
+    # ---------------- hal: olijfgroene lambrisering, loper, spiegel, kapstok en wandlampjes
+    # (x0, y0, x1, y1, richting de hal in) per stuk muur zonder deur
+    lam = [(204, -724, 204, -425, 1, 0), (204, -335, 204, -321, 1, 0), (204, -231, 204, -203, 1, 0),
+           (321, -356, 321, -332, -1, 0), (320, -252, 320, -203, -1, 0), (323, -724, 323, -707, -1, 0),
+           (323, -617, 323, -592, -1, 0), (321, -481, 321, -356, -1, 0), (388, -592, 388, -572, -1, 0),
+           (321, -481, 388, -481, 0, -1), (388, -592, 323, -592, 0, 1),
+           (204, -724, 219, -724, 0, 1), (309, -724, 323, -724, 0, 1), (204, -203, 209, -203, 0, -1), (299, -203, 320, -203, 0, -1)]
+    for k, (x0, y0, x1, y1, dx, dy) in enumerate(lam):
+        skin(f"lambrisering {k}", x0 + dx, y0 + dy, x1 + dx, y1 + dy, 0, 1.1, M["olijf"], coll)
+        skin(f"lambrisering lijst {k}", x0 + 2 * dx, y0 + 2 * dy, x1 + 2 * dx, y1 + 2 * dy, 1.08, 1.12, M["olijf"], coll, t=0.035)
+    slab("loper hal", [P(232, -700), P(296, -700), P(296, -240), P(232, -240)], z + 0.001, z + 0.01, M["loper"], coll)
+    box("halbankje", local(Vector((*P(302, -418), z)), math.pi / 2, 0, 0, z), (0.9, 0.36, 0.45), math.pi / 2, M["walnoot"], coll)
+    box("kapstok", local(Vector((*P(319, -418), z)), math.pi / 2, 0, 0, z + 1.6), (0.9, 0.03, 0.08), math.pi / 2, M["walnoot"], coll)
+    for k in range(4):
+        cylinder(f"kapstokhaak {k}", Vector((*P(314, -388 - k * 20), z + 1.58)), 0.012, 0.1, M["messing"], coll, 8)
+    box("halspiegel", local(Vector((*P(205, -650), z)), -math.pi / 2, 0, 0.01, z + 0.5), (0.55, 0.02, 1.5), -math.pi / 2, M["spiegel"], coll)
+    frame("print hal 1", Vector((*P(205, -540), z + 1.35)), -math.pi / 2, 0.4, 0.5, M["kunst2"], M, coll)
+    frame("print hal 2", Vector((*P(205, -475), z + 1.35)), -math.pi / 2, 0.4, 0.5, M["kunst3"], M, coll)
+    wall_light("wandlamp hal 1", Vector((*P(205, -700), z + 1.85)), -math.pi / 2, M, coll)
+    wall_light("wandlamp hal 2", Vector((*P(321, -470), z + 1.85)), math.pi / 2, M, coll)
+
+    # ---------------- vierde verdieping: kantoor, logeer- en gamekamer
+    skin("kantoor accentwand", 399, -347, 846, -347, 0, 2.61, M["donkergroen"], coll4, base=z4)
+    office("bureau", Vector((*P(790, -126), z4)), math.pi / 2, M, coll4)
+    sofabed("slaapbank", Vector((*P(580, -62), z4)), 0, M, coll4)
+    box("gamemeubel", local(Vector((*P(600, -325), z4)), math.pi, 0, 0, z4 + 0.1), (1.6, 0.4, 0.45), math.pi, M["walnoot"], coll4)
+    box("tv kantoor", local(Vector((*P(600, -335), z4)), math.pi, 0, 0, z4 + 0.62), (1.12, 0.04, 0.65), math.pi, M["zwart"], coll4)
+    box("tv kantoor beeld", local(Vector((*P(600, -335), z4)), math.pi, 0, 0.021, z4 + 0.635), (1.09, 0.002, 0.62), math.pi, M["scherm"], coll4)
+    box("spelcomputer", local(Vector((*P(655, -318), z4)), math.pi, 0, 0, z4 + 0.55), (0.1, 0.25, 0.3), math.pi, M["kastwit"], coll4)
+    shelves("wandplanken kantoor", Vector((*P(800, -330), z4 + 1.4)), math.pi, 0.8, M, coll4, d=0.25, h=0.8, n=2)
+    slab("kleed kantoor", [P(470, -280), P(720, -280), P(720, -120), P(470, -120)], z4 + 0.001, z4 + 0.01, M["kleed blok"], coll4)
+    pendant("lamp kantoor", P(620, -190), ceil4, M, coll4, 0.6)
+    plant("plant kantoor", Vector((*P(820, -320), z4)), M, coll4, 1.0)
+
+    # ---------------- vierde verdieping: overloop met wasruimte en leeshoek, berging met stellingen
+    wardrobe("waskast", Vector((*P(40, -92), z4)), -math.pi / 2, 0.75, M, coll4, d=0.68, h=2.1)
+    shelves("boekenkast overloop", Vector((*P(374, -130), z4)), math.pi / 2, 1.1, M, coll4)
+    armchair("fauteuil overloop", Vector((*P(290, -80), z4)), math.radians(20), M["leer"], M, coll4)
+    floor_lamp("leeslamp overloop", Vector((*P(345, -45), z4)), M, coll4, 1.45)
+    shelves("stelling berging", Vector((*P(150, -466), z4)), math.pi, 2.4, M, coll4, d=0.4, h=2.0, n=4, books=False)
+
+
+# ---------------------------------------------------------------- omgeving (3D BAG)
+
+OWN_PAND = "NL.IMBAG.Pand.0599100000755821"
+FLOOR3_NAP = 10.52   # vloer derde verdieping in m boven NAP (dak 3D BAG 16,25 m min opbouw)
+PLAN_CORNER = Vector((9.41, 11.30))  # buitenhoek rechtsboven in de plattegrond (afgeschuinde hoek verlengd)
+
+
+class Placement:
+    """Rekent RD-coördinaten om naar het assenstelsel van de plattegrond, via de afgeschuinde hoek van het pand."""
+
+    def __init__(self, ground_ring):
+        ring = [Vector((p[0], p[1])) for p in ground_ring]
+        if (ring[0] - ring[-1]).length < 0.01:
+            ring = ring[:-1]
+        n = len(ring)
+        k = min(range(n), key=lambda i: (ring[(i + 1) % n] - ring[i]).length)  # afgeschuinde hoek
+        b, c = ring[k], ring[(k + 1) % n]
+        a, d = ring[k - 1], ring[(k + 2) % n]
+        if (b - a).length > (d - c).length:  # de langste buurzijde is de rechtergevel (9,85 m)
+            a, b, c, d = d, c, b, a
+        self.ex = (b - a).normalized()          # plattegrond +x
+        self.ey = -(d - c).normalized()         # Blender +y (plattegrond -y)
+        # snijpunt van de verlengde gevels a-b en c-d
+        r, q = b - a, d - c
+        t = ((c - a).x * q.y - (c - a).y * q.x) / (r.x * q.y - r.y * q.x)
+        self.corner = a + r * t
+
+    def __call__(self, x, y, z):
+        v = Vector((x, y)) - self.corner
+        return Vector((PLAN_CORNER.x + v.dot(self.ex), PLAN_CORNER.y + v.dot(self.ey), z - FLOOR3_NAP))
+
+    def bearing(self, axis):
+        """Kompasrichting (graden) van een Blender-as."""
+        v = self.ex if axis == "x" else self.ey
+        return math.degrees(math.atan2(v.x, v.y)) % 360
+
+
+def facade_material():
+    """Baksteen met een raster van donkere ramen, zodat de buren op gebouwen lijken."""
+    m = planks("gevel buren", (0.42, 0.27, 0.16), (0.36, 0.23, 0.13), plank=(0.21, 0.065))
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    brick_col = b.inputs["Base Color"].links[0].from_socket
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+
+    def math_node(op, a, b):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    def stripe(value, period, lo, hi):
+        fr = math_node("FRACT", math_node("DIVIDE", value, period), 0)
+        return math_node("MULTIPLY", math_node("GREATER_THAN", fr, lo), math_node("LESS_THAN", fr, hi))
+
+    horiz = stripe(math_node("ADD", sep.outputs["X"], sep.outputs["Y"]), 2.4, 0.12, 0.88)
+    vert = stripe(sep.outputs["Z"], 2.9, 0.3, 0.82)
+    mask = math_node("MULTIPLY", horiz, vert)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(mask, mix.inputs["Factor"])
+    nt.links.new(brick_col, mix.inputs["A"])
+    mix.inputs["B"].default_value = (0.05, 0.06, 0.07, 1)
+    nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+    rough = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(mask, rough.inputs["Value"])
+    rough.inputs["To Min"].default_value = 0.8
+    rough.inputs["To Max"].default_value = 0.05
+    nt.links.new(rough.outputs["Result"], b.inputs["Roughness"])
+    return m
+
+
+def mesh_from_faces(name, faces, mat_index, mats, coll):
+    me = bpy.data.meshes.new(name)
+    verts, polys = [], []
+    for face in faces:
+        polys.append(list(range(len(verts), len(verts) + len(face))))
+        verts += face
+    me.from_pydata(verts, [], polys)
+    for m in mats:
+        me.materials.append(m)
+    for p, mi in zip(me.polygons, mat_index):
+        p.material_index = mi
+    me.validate()
+    ob = bpy.data.objects.new(name, me)
+    coll.objects.link(ob)
+    return ob
+
+
+def tree(name, pt, street, hgt, radius, M, coll):
+    cylinder(name + " stam", Vector((pt.x, pt.y, street)), 0.22, hgt * 0.55, M["eiken"], coll, 8)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=radius, location=(pt.x, pt.y, street + hgt * 0.72))
+    ob = bpy.context.active_object
+    leafy(ob, radius * 0.3)
+    ob.name = name + " kroon"
+    ob.scale.z = 1.2
+    ob.data.materials.append(M["boom"])
+    for c in ob.users_collection:
+        c.objects.unlink(ob)
+    coll.objects.link(ob)
+
+
+def surroundings(M, bag_path):
+    """Echte buurt uit de 3D BAG (LoD 2.2), gedraaid en verschoven zodat hij om de plattegrond past."""
+    import json
+    import random
+    with open(bag_path) as f:
+        bag = json.load(f)
+    own = next(b for b in bag["buildings"] if b["id"].startswith(OWN_PAND))
+    ground = next(f for f, t in zip(own["faces"], own["types"]) if t == "GroundSurface")[0]
+    place = Placement(ground)
+    print(f"Plattegrond +x wijst naar {place.bearing('x'):.0f} graden, +y naar {place.bearing('y'):.0f} graden")
+    street = ground[0][2] - FLOOR3_NAP
+
+    coll = collection("omgeving")
+    facade = facade_material()
+    roof = principled("dak", (0.12, 0.12, 0.12), 0.85)
+    footprints, faces, mi = [], [], []
+    for b in bag["buildings"]:
+        if b["id"].startswith(OWN_PAND):
+            continue
+        for face, typ in zip(b["faces"], b["types"] or [None] * len(b["faces"])):
+            pts = [place(*p) for p in face[0]]
+            if typ == "GroundSurface":
+                footprints.append([Vector((p.x, p.y)) for p in pts])
+                continue
+            faces.append([tuple(p) for p in pts])
+            mi.append(1 if typ == "RoofSurface" else 0)
+    mesh_from_faces("buren 3D BAG", faces, mi, [facade, roof], coll)
+
+    # eigen pand onder de woning als massief blok tot net onder de vloer
+    own_pts = [place(*p) for p in ground]
+    if (own_pts[0] - own_pts[-1]).length < 0.01:
+        own_pts = own_pts[:-1]
+    slab("eigen pand", [Vector((p.x, p.y)) for p in own_pts], street, -0.13, facade, coll)
+
+    stone = principled("straat", (0.22, 0.22, 0.23), 0.9)
+    slab("straat", [Vector((-250, -250)), Vector((250, -250)), Vector((250, 250)), Vector((-250, 250))], street - 0.1, street, stone, coll)
+
+    def blocked(pt):
+        for fp in footprints + [[Vector((p.x, p.y)) for p in own_pts]]:
+            xs, ys = [p.x for p in fp], [p.y for p in fp]
+            if min(xs) - 2.5 < pt.x < max(xs) + 2.5 and min(ys) - 2.5 < pt.y < max(ys) + 2.5:
+                return True
+        return False
+
+    # bomen in de straten (staan niet in de 3D BAG)
+    rnd = random.Random(115)
+    trees = 0
+    while trees < 70:
+        pt = Vector((rnd.uniform(-60, 80), rnd.uniform(-60, 80)))
+        if blocked(pt):
+            continue
+        tree(f"boom {trees}", pt, street, rnd.uniform(7, 10), rnd.uniform(2.2, 3.3), M, coll)
+        trees += 1
+    return place, own_pts
+
+
+# ---------------------------------------------------------------- eigen meubels (Kwantum)
+
+def rounded(name, center, size, angle, mat, coll, r=0.04):
+    """Blok met afgeronde randen (bevel), voor kussens en gestoffeerde delen."""
+    ob = box(name, center, size, angle, mat, coll)
+    bev = ob.modifiers.new("rond", "BEVEL")
+    bev.width = min(r, min(size) / 2 - 0.001)
+    bev.segments = 5
+    bev.limit_method = "NONE"
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    return ob
+
+
+def regalo(at, ang, M, coll, chaise_left=True):
+    """Hoekbank Regalo rechts (Kwantum 4322079): 270 x 219 x 76 cm, zithoogte 44 cm, blokjeskussens.
+
+    Lokaal: u langs de rug (van links naar rechts, gezien vanaf de voorkant), v van de rug naar voren.
+    'Rechts' bij Kwantum = chaise rechts als je naar de bank kijkt = links vanuit de zit (chaise_left=True
+    legt hem aan de kant van de kleinste u als de bank naar +v kijkt).
+    """
+    W, D, H, seat_d, back_d, arm_w, ch_w, leg = 2.70, 2.19, 0.76, 1.00, 0.24, 0.24, 0.95, 0.08
+    stof = M["regalo"]
+
+    def at_uv(u, v, z=0.0):
+        # u gemeten vanaf de linkerkant gezien vanuit de zit; spiegel zodat de chaise aan de goede kant ligt
+        uu = (u - W / 2) if not chaise_left else (W / 2 - u)
+        return local(at, ang, uu, v, at.z + z)
+
+    def part(name, u0, u1, v0, v1, z0, z1, r=0.05):
+        rounded(name, at_uv((u0 + u1) / 2, (v0 + v1) / 2, z0), (u1 - u0, v1 - v0, z1 - z0), ang, stof, coll, r)
+
+    def tufts(name, u0, u1, v0, v1, z0, z1, nu, nv):
+        du, dv = (u1 - u0) / nu, (v1 - v0) / nv
+        for i in range(nu):
+            for j in range(nv):
+                part(f"{name} {i}.{j}", u0 + i * du + 0.005, u0 + (i + 1) * du - 0.005,
+                     v0 + j * dv + 0.005, v0 + (j + 1) * dv - 0.005, z0, z1, r=0.06)
+
+    ch0 = W - ch_w  # chaise aan de rechterkant vanuit het zitten gezien
+    # onderbak
+    part("regalo onderbak zit", arm_w, ch0, back_d, seat_d, leg, 0.30, 0.03)
+    part("regalo onderbak chaise", ch0, W, back_d, D, leg, 0.30, 0.03)
+    # zitkussens in blokjes
+    tufts("regalo zit", arm_w, ch0, back_d, seat_d, 0.30, 0.44, 4, 2)
+    tufts("regalo chaise", ch0, W, back_d, D, 0.30, 0.44, 3, 6)
+    # rug met twee rijen blokjes
+    part("regalo rug", 0, W, 0, back_d * 0.6, leg, H - 0.02, 0.04)
+    tufts("regalo rugkussen", arm_w, W - 0.24, back_d * 0.4, back_d, 0.44, H, 7, 1)
+    tufts("regalo rugkussen onder", arm_w, W - 0.24, back_d * 0.4, back_d + 0.02, 0.30, 0.46, 7, 1)
+    # armleuning links en de hoge zijwang in de hoek rechts
+    tufts("regalo arm", 0, arm_w, back_d * 0.4, seat_d, leg, 0.62, 1, 3)
+    tufts("regalo zijwang", W - 0.24, W, back_d * 0.4, 0.95, 0.30, H, 1, 3)
+    # zwarte pootjes
+    for u, v in [(0.08, 0.08), (W - 0.08, 0.08), (0.08, seat_d - 0.08), (ch0 + 0.08, D - 0.08), (W - 0.08, D - 0.08)]:
+        cylinder("regalo poot", at_uv(u, v, 0), 0.022, leg, M["zwart"], coll, 12)
+
+
+def band(name, at, ang, R, t, z0, h, arm, mat, coll, seg=24):
+    """U-vormige gestoffeerde band: rechte armleuning, halve cirkel achter, rechte armleuning."""
+    path = [(R, arm), (R, 0.0)]
+    path += [(R * math.cos(math.pi * k / seg), -R * math.sin(math.pi * k / seg)) for k in range(1, seg)]
+    path += [(-R, 0.0), (-R, arm)]
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    rings = []
+    for i, (u, v) in enumerate(path):
+        pu, pv = path[max(i - 1, 0)]
+        nu, nv = path[min(i + 1, len(path) - 1)]
+        tu, tv = nu - pu, nv - pv
+        ln = math.hypot(tu, tv) or 1
+        ou, ov = tv / ln, -tu / ln  # normaal op het pad
+        ring = []
+        for side in (-1, 1):
+            for z in (0, h):
+                p = local(at, ang, u + ou * side * t / 2, v + ov * side * t / 2, z0 + z)
+                ring.append(bm.verts.new(p))
+        rings.append(ring)
+    for r0, r1 in zip(rings, rings[1:]):
+        for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
+            bm.faces.new((r0[a], r1[a], r1[b], r0[b]))
+    for r in (rings[0], rings[-1]):
+        bm.faces.new((r[0], r[1], r[3], r[2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    me.materials.append(mat)
+    coll.objects.link(ob)
+    bev = ob.modifiers.new("rond", "BEVEL")
+    bev.width = 0.025
+    bev.segments = 4
+    for p in me.polygons:
+        p.use_smooth = True
+    return ob
+
+
+def domaso(name, at, ang, M, coll):
+    """Eetkamerstoel Domaso (Kwantum 4323405): 54 x 56 x 80,5 cm, zithoogte 48 cm, kuiprug met armleuningen.
+
+    Lokaal: u zijwaarts, v naar voren (de kant waar je op gaat zitten).
+    """
+    hout, stof = M["noten"], M["domaso"]
+    # zitting en zitframe
+    rounded(name + " zitting", local(at, ang, 0, 0.02, at.z + 0.41), (0.50, 0.46, 0.07), ang, stof, coll, 0.03)
+    box(name + " zitframe", local(at, ang, 0, 0.02, at.z + 0.37), (0.50, 0.44, 0.04), ang, hout, coll)
+    # poten: voorpoten lopen door tot onder de armleuning
+    for su in (-1, 1):
+        box(name + " voorpoot", local(at, ang, su * 0.24, 0.22, at.z), (0.035, 0.035, 0.69), ang, hout, coll)
+        box(name + " achterpoot", local(at, ang, su * 0.22, -0.2, at.z), (0.035, 0.035, 0.6), ang, hout, coll)
+    # kuiprug: één gebogen band van armleuning via de rug naar de andere armleuning
+    band(name + " kuip", at, ang, 0.245, 0.07, at.z + 0.6, 0.205, 0.13, stof, coll)
+
+
+# ---------------------------------------------------------------- scène
+
+def build(project, M, bag_path):
+    root = bpy.context.scene.collection
+    levels = {}
+    for f in project["floors"]:
+        if f["name"] not in FLOORS:
+            continue
+        base = FLOORS[f["name"]]
+        floor_h = f["height"] / 100
+        ds = f["designs"][0]
+        lc = collection(f["name"].lower(), root)
+        walls, floors, ceil, inside = (collection(f"{f['name'].lower()} {n}", lc)
+                                        for n in ("muren", "vloeren", "plafonds", "inrichting"))
+        build_walls(ds, base, floor_h, M, walls)
+        xs = [w[k]["x"] for w in ds["walls"] for k in "ab"]
+        ys = [w[k]["y"] for w in ds["walls"] for k in "ab"]
+        outline = [P(min(xs), min(ys)), P(max(xs), min(ys)), P(max(xs), max(ys)), P(min(xs), max(ys))]
+        slab("dekvloer", outline, base - 0.12, base - 0.002, M["dek"], floors)
+        for a in ds["areas"]:
+            name = room_name(a)
+            pts = [P(p["x"], p["y"]) for p in a["poly"]]
+            mat = M["tegel"] if name in TILED else M["pvc"]
+            slab(f"vloer {name}", pts, base - 0.01, base, mat, floors)
+            slab(f"plafond {name}", pts, base + floor_h - 0.06, base + floor_h, M["plafond"], ceil)
+        for s in ds["surfaces"]:
+            pts = [P(p["x"], p["y"]) for p in s["poly"]]
+            slab(f"balkon {s.get('name') or ''}", pts, base - 0.02, base, M["balkon"], floors)
+        build_items(ds, base, M, inside, floor_h)
+        for a in ds["areas"]:
+            name = room_name(a)
+            area = polygon_area(a["poly"])
+            if area < 2.5 or name in ("schacht", "kast"):
+                continue
+            xs_a = [p["x"] / 100 for p in a["poly"]]
+            ys_a = [-p["y"] / 100 for p in a["poly"]]
+            lamp = bpy.data.lights.new(f"lamp {name}", "AREA")
+            lamp.shape = "RECTANGLE"
+            lamp.size = max(0.3, (max(xs_a) - min(xs_a)) * 0.35)
+            lamp.size_y = max(0.3, (max(ys_a) - min(ys_a)) * 0.35)
+            lamp.energy = 4 * area
+            lamp.color = (1.0, 0.87, 0.74)
+            ob = bpy.data.objects.new(f"lamp {name}", lamp)
+            ob.location = ((max(xs_a) + min(xs_a)) / 2, (max(ys_a) + min(ys_a)) / 2, base + floor_h - 0.08)
+            ceil.objects.link(ob)
+        levels[f["name"]] = {"coll": lc, "ceil": ceil, "base": base, "h": floor_h, "outline": outline}
+    # inrichting per verdieping, zodat een overzicht van de derde de meubels van boven verbergt
+    stage(M, collection("derde verdieping inrichting", levels["Derde Verdieping"]["coll"]),
+          collection("vierde verdieping inrichting", levels["Vierde Verdieping"]["coll"]))
+    place, own_pts = surroundings(M, bag_path)
+    footprint = [Vector((p.x, p.y)) for p in own_pts]
+    l3 = levels["Derde Verdieping"]
+    slab("plafond derde geheel", footprint, l3["h"] - 0.004, l3["h"] + 0.01, M["plafond"], l3["ceil"])
+    slab("dak derde", footprint, l3["h"] + 0.01, FLOORS["Vierde Verdieping"] - 0.12, M["dak"], l3["ceil"])
+    l4 = levels["Vierde Verdieping"]
+    slab("plafond vierde geheel", l4["outline"], l4["base"] + l4["h"] - 0.004, l4["base"] + l4["h"] + 0.3, M["plafond"], l4["ceil"])
+    return levels, place
+
+
+def lighting(place, azimuth=165, elevation=42):
+    """Daglicht met de zon op een echte kompasrichting (graden vanaf noord), omgerekend naar de plattegrond."""
+    scene = bpy.context.scene
+    a, e = math.radians(azimuth), math.radians(elevation)
+    to_sun_rd = Vector((math.sin(a), math.cos(a)))
+    to_sun = Vector((to_sun_rd.dot(place.ex), to_sun_rd.dot(place.ey), 0)).normalized() * math.cos(e)
+    to_sun.z = math.sin(e)
+
+    world = bpy.data.worlds.new("lucht")
+    scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    sky = nt.nodes.new("ShaderNodeTexSky")
+    sky.sun_elevation = e
+    sky.sun_rotation = math.atan2(to_sun.x, to_sun.y)
+    if hasattr(sky, "sun_disc"):
+        sky.sun_disc = False
+    bg = nt.nodes["Background"]
+    bg.inputs["Strength"].default_value = 0.5
+    nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
+
+    sun = bpy.data.lights.new("zon", "SUN")
+    sun.energy = 4.5
+    sun.angle = math.radians(1.5)
+    sun.color = (1.0, 0.95, 0.88)
+    ob = bpy.data.objects.new("zon", sun)
+    ob.rotation_euler = (-to_sun).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(ob)
+
+
+def camera(name, pos_cm, target_cm, z, tz, lens=16):
+    cam = bpy.data.cameras.new(name)
+    cam.lens = lens
+    cam.clip_start = 0.05
+    ob = bpy.data.objects.new(name, cam)
+    ob.location = (*P(*pos_cm), z)
+    direction = Vector((*P(*target_cm), tz)) - ob.location
+    ob.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+VIEWS = {
+    # naam: (camera-positie cm, doelpunt cm, ooghoogte m, doelhoogte m, lens, verdieping, overzicht)
+    "woonkamer-tv": ((600, -850), (660, -420), 1.55, 0.85, 15, "Derde Verdieping", False),
+    "woonkamer-bank": ((450, -460), (780, -720), 1.35, 0.5, 15, "Derde Verdieping", False),
+    "woonkamer-ramen": ((470, -640), (650, -1080), 1.5, 1.0, 15, "Derde Verdieping", False),
+    "eettafel": ((780, -820), (320, -920), 1.5, 0.8, 15, "Derde Verdieping", False),
+    "keuken": ((240, -775), (60, -1040), 1.55, 1.0, 14, "Derde Verdieping", False),
+    "slaapkamer": ((465, -260), (760, -60), 1.55, 0.8, 15, "Derde Verdieping", False),
+    "hal": ((262, -235), (250, -700), 1.6, 1.1, 14, "Derde Verdieping", False),
+    "inloopkast": ((380, -60), (40, -140), 1.55, 1.0, 14, "Derde Verdieping", False),
+    "kantoor": ((440, -250), (830, -80), 1.55, 0.9, 15, "Vierde Verdieping", False),
+    "kantoor-tv": ((690, -40), (560, -340), 1.5, 0.8, 15, "Vierde Verdieping", False),
+    "overloop-boven": ((330, -300), (40, -60), 1.55, 0.9, 14, "Vierde Verdieping", False),
+    "overzicht-derde": ((470, -560), (470, -560), 15, 0, 30, "Derde Verdieping", True),
+    "overzicht-vierde": ((450, -250), (450, -250), 15, 0, 30, "Vierde Verdieping", True),
+}
+
+
+def setup_render(samples):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 8
+    scene.cycles.caustics_reflective = False
+    scene.cycles.caustics_refractive = False
+    scene.render.resolution_x = 1920
+    scene.render.resolution_y = 1080
+    scene.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in scene.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+    looks = [i.identifier for i in scene.view_settings.bl_rna.properties["look"].enum_items]
+    for want in ("AgX - Punchy", "Punchy", "AgX - Medium High Contrast", "Medium High Contrast"):
+        if want in looks:
+            scene.view_settings.look = want
+            break
+    scene.view_settings.exposure = 0.2
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for backend in ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"):
+        try:
+            prefs.compute_device_type = backend
+            prefs.get_devices()
+            if any(d.type == backend for d in prefs.devices):
+                for d in prefs.devices:
+                    d.use = True
+                scene.cycles.device = "GPU"
+                print("Renderen op", backend)
+                return
+        except TypeError:
+            continue
+    scene.cycles.device = "CPU"
+    print("Renderen op CPU")
+
+
+def render_views(levels, outdir, only):
+    scene = bpy.context.scene
+    for name, (pos, target, z, tz, lens, floor, overview) in VIEWS.items():
+        if only and name not in only:
+            continue
+        lv = levels[floor]
+        for fname, other in levels.items():
+            # overzicht: plafonds en hogere verdiepingen weg, zodat je van boven in het huis kijkt
+            other["coll"].hide_render = overview and other["base"] > lv["base"]
+            other["ceil"].hide_render = overview and fname == floor
+        if overview:
+            cam = camera(name, pos, target, lv["base"] + z, 0, lens)
+            cam.data.type = "ORTHO"
+            cam.data.ortho_scale = 12.5 if floor == "Derde Verdieping" else 10
+            cam.rotation_euler = (0, 0, 0)
+            scene.render.resolution_x, scene.render.resolution_y = 1600, 1800
+            scene.render.film_transparent = True
+        else:
+            cam = camera(name, pos, target, lv["base"] + z, lv["base"] + tz, lens)
+            scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+            scene.render.film_transparent = False
+        scene.camera = cam
+        scene.render.filepath = os.path.join(outdir, f"{name}.png")
+        bpy.ops.render.render(write_still=True)
+        print("Gerenderd:", scene.render.filepath)
+    for other in levels.values():
+        other["coll"].hide_render = False
+        other["ceil"].hide_render = False
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("fml")
+    ap.add_argument("outdir")
+    ap.add_argument("--bag", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bron", "3dbag", "omgeving.json"))
+    ap.add_argument("--samples", type=int, default=128)
+    ap.add_argument("--only", nargs="*")
+    ap.add_argument("--no-render", action="store_true")
+    args = ap.parse_args(argv)
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    args.outdir = os.path.abspath(args.outdir)
+    os.makedirs(args.outdir, exist_ok=True)
+    M = materials()
+    levels, place = build(load(args.fml), M, args.bag)
+    lighting(place)
+    setup_render(args.samples)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(args.outdir, "statenweg-115a.blend")))
+    if not args.no_render:
+        render_views(levels, args.outdir, args.only)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(args.outdir, "statenweg-115a.blend")))
+
+
+main()
