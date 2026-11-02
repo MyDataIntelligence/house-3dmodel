@@ -422,7 +422,7 @@ def build_opening(name, a, ang, u0, u1, z0, z1, t, o, M, coll):
 # ---------------------------------------------------------------- inrichting uit de tekening
 
 ITEM_KINDS = {
-    "ed40316557ad": "hek", "7f4bebad7871": "trap", "db74ce14813e": "aanrecht",
+    "ed40316557ad": "hek", "db74ce14813e": "aanrecht",
     "d9692025db0d": "kookplaat", "79b71be64f8b": "spoelbak", "5e60836dcd1c": "hoge kast",
     "0bc292f3fa35": "hoge kast", "33e2521c0692": "cv-ketel", "e619dab81200": "radiator",
     "20efcf0a59e6": "toilet", "b403849fe168": "bad", "027f20642dd3": "wastafel",
@@ -865,6 +865,48 @@ def steep_stair(name, x0, y0, x1, y1, z0, z1, M, coll, w=0.6, steps=13):
         rail.rotation_euler = (0, -pitch, ang)
 
 
+def cut_hole(name, x0, y0, x1, y1, z0, z1, prefixes):
+    """Zaagt een gat (trapgat, schacht) in alle vloer- en plafondplaten met een van de gegeven naamprefixen."""
+    a, b = P(x0, y0), P(x1, y1)
+    lo = Vector((min(a.x, b.x), min(a.y, b.y), z0))
+    hi = Vector((max(a.x, b.x), max(a.y, b.y), z1))
+    cutter = box(name, Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z)), tuple(hi - lo), 0, bpy.data.materials[0],
+                 bpy.context.scene.collection)
+    cutter.hide_render = True
+    cutter.display_type = "WIRE"
+    for ob in list(bpy.data.objects):
+        if ob.type != "MESH" or ob is cutter or not ob.name.startswith(prefixes):
+            continue
+        vs = [ob.matrix_world @ v.co for v in ob.data.vertices]
+        if not vs:
+            continue
+        if (max(v.x for v in vs) < lo.x or min(v.x for v in vs) > hi.x or max(v.y for v in vs) < lo.y
+                or min(v.y for v in vs) > hi.y or max(v.z for v in vs) < lo.z or min(v.z for v in vs) > hi.z):
+            continue
+        mod = ob.modifiers.new(name, "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.solver = "EXACT"
+        mod.object = cutter
+    return cutter
+
+
+def stairs_between_floors(M, coll3, coll4):
+    """Vaste trap van de derde naar de vierde verdieping en de trapopgang vanaf de straat."""
+    z4 = FLOORS["Vierde Verdieping"]
+    # steile vaste trap: begint op de overloop van de derde (x 190) en komt boven uit bij x 60, recht boven de trapopgang
+    steep_stair("vaste trap", 190, -191, 60, -191, 0.0, z4, M, coll3, w=0.8, steps=13)
+    # borstwering rond het trapgat op de vierde verdieping (open aan de aankomstkant, x 55)
+    for k, (x0, y0, x1, y1) in enumerate([(55, -239, 203, -239), (55, -143, 203, -143), (203, -239, 203, -143)]):
+        skin(f"borstwering trapgat {k}", x0, y0, x1, y1, 0, 1.0, M["muur"], coll4, base=z4, t=0.06)
+        skin(f"borstwering kap {k}", x0, y0, x1, y1, 1.0, 1.03, M["walnoot"], coll4, base=z4, t=0.09)
+    # trapopgang vanaf de straat: daalt vanaf de overloop van de derde het trappenhuis in
+    steep_stair("trapopgang", 52, -175, 52, -640, 0.0, -2.6, M, coll3, w=0.85, steps=14)
+    skin("leuning trapopgang", 99, -322, 99, -172, 0.9, 0.94, M["walnoot"], coll3, t=0.05)
+    for k in range(8):
+        y = -322 + k * 150 / 7
+        skin(f"spijl trapopgang {k}", 99, y - 1, 99, y + 1, 0, 0.9, M["zwart"], coll3, t=0.02)
+
+
 def stage(M, coll, coll4):
     """Complete inrichting. Coördinaten in plattegrond-cm (y naar beneden), zoals in Floorplanner."""
     z = 0.0
@@ -1003,6 +1045,9 @@ def stage(M, coll, coll4):
     steep_stair("trap overloop", 265, -195, 265, -315, z4, ROOF_Z, M, coll4)
     for x, y in ((235, -440), (265, -285)):
         box("luikopening", Vector((*P(x, y), z4 + 2.6)), (0.8, 1.0, 0.02), 0, M["zwart"], coll4)
+
+    # ---------------- trappen tussen de verdiepingen
+    stairs_between_floors(M, coll, coll4)
 
     # ---------------- toekomstig dakterras (eigen collectie, in Blender aan en uit te zetten)
     terrace(M, collection("dakterras (toekomst)", coll4))
@@ -1347,6 +1392,11 @@ def build(project, M, bag_path):
     l4 = levels["Vierde Verdieping"]
     slab("plafond vierde geheel", l4["outline"], l4["base"] + l4["h"] - 0.004, l4["base"] + l4["h"] + 0.01, M["plafond"], l4["ceil"])
     slab("hoofddak", footprint, l4["base"] + l4["h"] + 0.01, ROOF_Z, M["dak"], l4["ceil"])
+    # trapgat in de vloer van de vierde (en het plafond van de derde) boven de vaste trap
+    cut_hole("trapgat vierde", 55, -236, 200, -146, 2.3, 2.85, ("vloer", "dekvloer", "plafond", "dak derde"))
+    # trapgat in de overloop van de derde en de schacht van het trappenhuis eronder
+    cut_hole("trapgat derde", 7, -322, 97, -170, -0.2, 0.05, ("vloer", "dekvloer"))
+    cut_hole("trappenhuis", 7, -660, 97, -170, -10.5, -0.12, ("eigen pand",))
     return levels, place
 
 
@@ -1406,10 +1456,11 @@ VIEWS = {
     "wc-boven": ((352, -342), (340, -480), 1.7, 0.6, 11, "Vierde Verdieping", False),
     "kantoor": ((440, -250), (830, -80), 1.55, 0.9, 15, "Vierde Verdieping", False),
     "kantoor-tv": ((690, -40), (560, -340), 1.5, 0.8, 15, "Vierde Verdieping", False),
-    "overloop-boven": ((320, -30), (100, -300), 1.6, 0.9, 13, "Vierde Verdieping", False),
+    "overloop-boven": ((180, -40), (230, -300), 1.6, 0.8, 13, "Vierde Verdieping", False),
     "dakterras": ((340, -465), (880, -60), 4.65, 3.6, 15, "Vierde Verdieping", False),
     "dakterras-lounge": ((900, -30), (120, -420), 4.6, 3.8, 15, "Vierde Verdieping", False),
     "dakterras-vogelvlucht": ((1500, 900), (450, -300), 14, 2.5, 22, "Vierde Verdieping", False),
+    "overloop-derde": ((180, -315), (50, -175), 1.6, 1.0, 12, "Derde Verdieping", False),
     "berging-boven": ((285, -335), (40, -470), 1.6, 0.9, 12, "Vierde Verdieping", False),
     "overzicht-derde": ((470, -560), (470, -560), 15, 0, 30, "Derde Verdieping", True),
     "overzicht-vierde": ((450, -250), (450, -250), 15, 0, 30, "Vierde Verdieping", True),

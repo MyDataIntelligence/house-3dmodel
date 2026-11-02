@@ -8,7 +8,7 @@ in de echte buurt en met onze eigen meubels.
 `renders/` bevat fotorealistische beelden uit Blender (Cycles), per ruimte:
 
 - Woonkamer: `woonkamer-tv.png`, `woonkamer-bank.png`, `woonkamer-ramen.png`, `eettafel.png`
-- `keuken.png`, `slaapkamer.png`, `hal.png`, `inloopkast.png`, `badkamer.png`
+- `keuken.png`, `slaapkamer.png`, `hal.png`, `overloop-derde.png`, `inloopkast.png`, `badkamer.png`
 - Vierde verdieping: `kantoor.png`, `kantoor-tv.png`, `overloop-boven.png`, `wc-boven.png`, `berging-boven.png`
 - Toekomstig dakterras: `dakterras.png`, `dakterras-lounge.png`, `dakterras-vogelvlucht.png`
 - `overzicht-derde.png`, `overzicht-vierde.png`: van bovenaf, zonder plafond
@@ -35,6 +35,8 @@ in de echte buurt en met onze eigen meubels.
 - Slaapkamer naast de woonkamer: bed tegen de zandkleurige achterwand, kledingkast, nachtlampjes.
 - Kleine kamer: inloopkast met spiegel en poef.
 - Hal: olijfgroene lambrisering, loper, spiegel, bankje met kapstok, prints en wandlampjes.
+- Overloop: de trapopgang vanaf de straat komt hier uit, met leuning. Een steile vaste trap gaat erboven naar de
+  vierde verdieping, met een trapgat en borstwering boven.
 - Badkamer: wandtegels, ligbad met glazen douchewand en regendouche, spiegel en handdoeken.
 - Keuken zoals hij is. Het blok in de halkast is de cv-ketel.
 
