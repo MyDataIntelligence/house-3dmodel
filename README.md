@@ -9,7 +9,7 @@ in de echte buurt en met onze eigen meubels.
 
 - Woonkamer: `woonkamer-tv.png`, `woonkamer-bank.png`, `woonkamer-ramen.png`, `eettafel.png`
 - `keuken.png`, `slaapkamer.png`, `hal.png`, `inloopkast.png`, `badkamer.png`
-- Vierde verdieping: `kantoor.png`, `kantoor-tv.png`, `overloop-boven.png`, `wc-boven.png`
+- Vierde verdieping: `kantoor.png`, `kantoor-tv.png`, `overloop-boven.png`, `wc-boven.png`, `berging-boven.png`
 - Toekomstig dakterras: `dakterras.png`, `dakterras-lounge.png`, `dakterras-vogelvlucht.png`
 - `overzicht-derde.png`, `overzicht-vierde.png`: van bovenaf, zonder plafond
 
@@ -42,12 +42,15 @@ in de echte buurt en met onze eigen meubels.
 - Kantoor, logeer- en gamekamer: bureau met twee schermen voor het raam, slaapbank, TV met spelcomputer tegen een
   donkergroene wand.
 - Overloop: waskast en een leeshoek met boekenkast. WC met tegels tot 1,2 m en donkergroen erboven.
-- Berging met stelling en een glazen deur naar het dakterras (toekomst).
+- Berging met stellingen en opbergdozen. In de berging en op de overloop staat een steile trap naar een dakluik.
 
 **Dakterras (toekomst)**
-- Op het platte dak boven woonkamer en keuken (ongeveer 9 x 6,5 m): vlonder, glazen balustrade, loungehoek in de
-  zonnige hoek, eettafel met parasol, plantenbakken en een BBQ. Staat in de collectie `dakterras (toekomst)`, die je
-  in Blender aan en uit zet. De VvE heeft volgens Funda toestemming gegeven; een vergunning is nog nodig.
+- Op het hoofddak boven de vierde verdieping (ongeveer 9,4 x 4,9 m), bereikbaar via de twee steile trappen met
+  glazen dakluiken. Vlonder, glazen balustrade, loungehoek aan de zonkant, eettafel met parasol, plantenbakken en
+  een BBQ. Staat in de collectie `dakterras (toekomst)`, die je in Blender aan en uit zet. Volgens Funda heeft de
+  VvE toestemming gegeven; een vergunning is nog nodig.
+- Het dak ligt volgens de 3D BAG over het hele pand op 16,2 m NAP. De vierde verdieping boven de woonkamer hoort
+  niet bij deze woning en staat in het model als dichte bouwmassa.
 
 ## Opnieuw genereren
 

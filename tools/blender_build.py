@@ -805,40 +805,64 @@ def planter(name, at, ang, w, M, coll):
 
 
 def terrace(M, coll):
-    """Toekomstig dakterras op het platte dak boven woonkamer en keuken, op vloerhoogte van de vierde verdieping."""
-    z = FLOORS["Vierde Verdieping"]
-    # vlonder over het dak, tot de gevel van de vierde verdieping
-    deck = [(0, -492), (0, -1085), (290, -1085), (290, -1130), (775, -1130), (941, -977), (941, -492)]
-    slab("vlonder", [P(x, y) for x, y in deck], z - 0.12, z - 0.02, M["vlonder"], coll)
+    """Toekomstig dakterras op het hoofddak, boven de vierde verdieping (bovenste slaapkamer en overloop)."""
+    z = ROOF_Z
+    deck = [(0, -492), (941, -492), (941, 0), (0, 0)]
+    slab("vlonder", [P(x, y) for x, y in deck], z + 0.02, z + 0.1, M["vlonder"], coll)
+    z += 0.1
     # glazen balustrade rondom, 1 m hoog, net binnen de dakrand
-    edges = [(8, -500, 8, -1077), (8, -1077, 282, -1077), (282, -1077, 282, -1122), (282, -1122, 772, -1122),
-             (772, -1122, 933, -974), (933, -974, 933, -500)]
+    edges = [(8, -484, 8, -8), (8, -8, 933, -8), (933, -8, 933, -484), (933, -484, 8, -484)]
     for k, (x0, y0, x1, y1) in enumerate(edges):
-        skin(f"balustrade glas {k}", x0, y0, x1, y1, 0, 1.0, M["glas"], coll, base=z - 0.02, t=0.012)
-        skin(f"balustrade leuning {k}", x0, y0, x1, y1, 1.0, 1.04, M["zwart"], coll, base=z - 0.02, t=0.04)
-    # loungehoek in de zonnige hoek bij de afgeschuinde gevel
-    lounge("loungebank lang", Vector((*P(600, -1075), z)), math.pi, 2.4, M, coll)
-    lounge("loungebank kort", Vector((*P(885, -830), z)), math.pi / 2, 1.8, M, coll)
-    table("loungetafel", Vector((*P(700, -900), z)), 0, M, coll, 0.9, 0.9, 0.35, wood="teak")
-    slab("buitenkleed", [P(520, -1020), P(860, -1020), P(860, -760), P(520, -760)], z - 0.02, z - 0.012, M["kleed blok"], coll)
-    # eettafel met parasol
-    table("tuintafel", Vector((*P(320, -820), z)), math.pi / 2, M, coll, 1.8, 0.9, 0.75, wood="teak")
+        skin(f"balustrade glas {k}", x0, y0, x1, y1, 0, 1.0, M["glas"], coll, base=z, t=0.012)
+        skin(f"balustrade leuning {k}", x0, y0, x1, y1, 1.0, 1.04, M["zwart"], coll, base=z, t=0.04)
+    # twee dakluiken met glazen opbouw, boven de steile trappen in de berging en op de overloop
+    for name, (x, y) in (("berging", (235, -440)), ("overloop", (265, -285))):
+        box(f"dakluik {name} opstand", Vector((*P(x, y), z)), (0.8, 1.0, 0.25), 0, M["zwart"], coll)
+        box(f"dakluik {name} glas", Vector((*P(x, y), z + 0.25)), (0.76, 0.96, 0.8), 0, M["glas"], coll, shadow=False)
+        box(f"dakluik {name} dak", Vector((*P(x, y), z + 1.05)), (0.8, 1.0, 0.04), 0, M["zwart"], coll)
+    # loungehoek aan de zonkant (boven de slaapkamer), eettafel met parasol in het midden
+    lounge("loungebank lang", Vector((*P(700, -48), z)), 0, 2.4, M, coll)
+    lounge("loungebank kort", Vector((*P(887, -230), z)), math.pi / 2, 1.8, M, coll)
+    table("loungetafel", Vector((*P(720, -190), z)), 0, M, coll, 0.9, 0.9, 0.35, wood="teak")
+    slab("buitenkleed", [P(560, -340), P(860, -340), P(860, -90), P(560, -90)], z, z + 0.008, M["kleed blok"], coll)
+    table("tuintafel", Vector((*P(450, -250), z)), math.pi / 2, M, coll, 1.8, 0.9, 0.75, wood="teak")
     for k, dy in enumerate((-60, 0, 60)):
-        garden_chair(f"tuinstoel {k}", Vector((*P(250, -820 + dy), z)), -math.pi / 2, M, coll)
-        garden_chair(f"tuinstoel {k + 3}", Vector((*P(390, -820 + dy), z)), math.pi / 2, M, coll)
-    cylinder("parasol voet", Vector((*P(320, -820), z)), 0.025, 2.3, M["teak"], coll, 12)
-    cone("parasol doek", Vector((*P(320, -820), z + 2.05)), 1.4, 0.05, 0.4, M["buitenstof"], coll, 8)
-    # plantenbakken langs de randen en een BBQ bij de deur
-    planter("plantenbak links", Vector((*P(35, -720), z)), math.pi / 2, 1.8, M, coll)
-    planter("plantenbak boven", Vector((*P(380, -1100), z)), math.pi, 1.6, M, coll)
-    planter("plantenbak rechts", Vector((*P(910, -600), z)), math.pi / 2, 1.4, M, coll)
-    cylinder("bbq ketel", Vector((*P(60, -560), z + 0.6)), 0.28, 0.3, M["zwart"], coll, 24)
+        garden_chair(f"tuinstoel {k}", Vector((*P(380, -250 + dy), z)), -math.pi / 2, M, coll)
+        garden_chair(f"tuinstoel {k + 3}", Vector((*P(520, -250 + dy), z)), math.pi / 2, M, coll)
+    cylinder("parasol voet", Vector((*P(450, -250), z)), 0.025, 2.3, M["teak"], coll, 12)
+    cone("parasol doek", Vector((*P(450, -250), z + 2.05)), 1.4, 0.05, 0.4, M["buitenstof"], coll, 8)
+    # plantenbakken langs de randen en een BBQ bij het luik
+    planter("plantenbak achter", Vector((*P(620, -460), z)), math.pi, 1.8, M, coll)
+    planter("plantenbak links", Vector((*P(32, -390), z)), -math.pi / 2, 1.2, M, coll)
+    planter("plantenbak voor", Vector((*P(300, -32), z)), 0, 1.6, M, coll)
+    cylinder("bbq ketel", Vector((*P(400, -440), z + 0.6)), 0.28, 0.3, M["zwart"], coll, 24)
     for k in range(3):
         a = 2 * math.pi * k / 3
-        box("bbq poot", Vector((*P(60 + 18 * math.cos(a), -560 + 18 * math.sin(a)), z)), (0.03, 0.03, 0.62), a, M["zwart"], coll)
-    # sfeerverlichting: een paar warme puntjes langs de balustrade
-    for k, (x, y) in enumerate([(200, -1080), (500, -1118), (850, -1040), (928, -700)]):
+        box("bbq poot", Vector((*P(400 + 18 * math.cos(a), -440 + 18 * math.sin(a)), z)), (0.03, 0.03, 0.62), a, M["zwart"], coll)
+    for k, (x, y) in enumerate([(150, -480), (500, -12), (928, -100), (928, -400)]):
         point_light(f"terraslicht {k}", Vector((*P(x, y), z + 1.1)), 8, coll)
+
+
+def steep_stair(name, x0, y0, x1, y1, z0, z1, M, coll, w=0.6, steps=13):
+    """Steile trap (molenaarstrap) van (x0, y0) op vloerhoogte z0 naar (x1, y1) op hoogte z1, in plattegrond-cm."""
+    a, b = P(x0, y0), P(x1, y1)
+    run = (b - a).length
+    ang = math.atan2(b.y - a.y, b.x - a.x)
+    for k in range(steps):
+        f = (k + 1) / (steps + 1)
+        c = a.lerp(b, f)
+        box(f"{name} trede {k}", Vector((c.x, c.y, z0 + f * (z1 - z0))), (0.2, w, 0.035), ang, M["eiken"], coll)
+    rise = z1 - z0
+    length = math.hypot(run, rise)
+    pitch = math.atan2(rise, run)
+    for s in (-1, 1):
+        c = (a + b) / 2
+        side = Vector((-math.sin(ang), math.cos(ang))) * s * (w / 2 + 0.02)
+        sb = box(f"{name} boom", Vector((c.x + side.x, c.y + side.y, z0 + rise / 2)), (length, 0.035, 0.18), ang, M["eiken"], coll)
+        sb.location.z -= 0.09
+        sb.rotation_euler = (0, -pitch, ang)
+        rail = box(f"{name} leuning", Vector((c.x + side.x, c.y + side.y, z0 + rise / 2 + 0.85)), (length, 0.03, 0.03), ang, M["zwart"], coll)
+        rail.rotation_euler = (0, -pitch, ang)
 
 
 def stage(M, coll, coll4):
@@ -970,6 +994,15 @@ def stage(M, coll, coll4):
     armchair("fauteuil overloop", Vector((*P(290, -80), z4)), math.radians(20), M["leer"], M, coll4)
     floor_lamp("leeslamp overloop", Vector((*P(345, -45), z4)), M, coll4, 1.45)
     shelves("stelling berging", Vector((*P(27, -405), z4)), -math.pi / 2, 1.4, M, coll4, d=0.4, h=2.0, n=4, books=False)
+    # berging: tweede stelling, opbergdozen en een steile trap naar het dakluik
+    shelves("stelling berging achter", Vector((*P(110, -465), z4)), math.pi, 1.1, M, coll4, d=0.4, h=2.0, n=4, books=False)
+    for k, (x, y, zz, col) in enumerate([(27, -450, 0.02, "kastwit"), (27, -405, 0.52, "boek3"), (27, -365, 0.02, "kastwit"),
+                                          (90, -465, 1.02, "boek2"), (130, -465, 0.02, "kastwit"), (27, -440, 1.52, "kastwit")]):
+        box(f"opbergdoos {k}", Vector((*P(x, y), z4 + zz)), (0.38, 0.35, 0.3), 0, M[col], coll4)
+    steep_stair("trap berging", 235, -345, 235, -470, z4, ROOF_Z, M, coll4)
+    steep_stair("trap overloop", 265, -195, 265, -315, z4, ROOF_Z, M, coll4)
+    for x, y in ((235, -440), (265, -285)):
+        box("luikopening", Vector((*P(x, y), z4 + 2.6)), (0.8, 1.0, 0.02), 0, M["zwart"], coll4)
 
     # ---------------- toekomstig dakterras (eigen collectie, in Blender aan en uit te zetten)
     terrace(M, collection("dakterras (toekomst)", coll4))
@@ -979,6 +1012,7 @@ def stage(M, coll, coll4):
 
 OWN_PAND = "NL.IMBAG.Pand.0599100000755821"
 FLOOR3_NAP = 10.52   # vloer derde verdieping in m boven NAP (dak 3D BAG 16,25 m min opbouw)
+ROOF_Z = 16.25 - FLOOR3_NAP  # bovenkant van het platte dak over het hele pand
 PLAN_CORNER = Vector((9.41, 11.30))  # buitenhoek rechtsboven in de plattegrond (afgeschuinde hoek verlengd)
 
 
@@ -1267,9 +1301,6 @@ def build(project, M, bag_path):
         lc = collection(f["name"].lower(), root)
         walls, floors, ceil, inside = (collection(f"{f['name'].lower()} {n}", lc)
                                         for n in ("muren", "vloeren", "plafonds", "inrichting"))
-        if ds["name"] == "VV":
-            # toekomst: glazen deur vanuit de berging naar het dakterras
-            add_opening(ds, 165, -488, 90, "door", "17bca75eafd741e7b36f796259b590976391b5a0")
         build_walls(ds, base, floor_h, M, walls)
         xs = [w[k]["x"] for w in ds["walls"] for k in "ab"]
         ys = [w[k]["y"] for w in ds["walls"] for k in "ab"]
@@ -1310,8 +1341,12 @@ def build(project, M, bag_path):
     l3 = levels["Derde Verdieping"]
     slab("plafond derde geheel", footprint, l3["h"] - 0.004, l3["h"] + 0.01, M["plafond"], l3["ceil"])
     slab("dak derde", footprint, l3["h"] + 0.01, FLOORS["Vierde Verdieping"] - 0.12, M["dak"], l3["ceil"])
+    # de vierde verdieping boven de woonkamer hoort niet bij deze woning: dichte massa met gevel en ramen
+    front = [(0, -492), (0, -1085), (290, -1085), (290, -1130), (775, -1130), (941, -977), (941, -492)]
+    slab("buurwoning boven", [P(x, y) for x, y in front], l3["h"] + 0.01, ROOF_Z - 0.02, facade_material(), levels["Vierde Verdieping"]["coll"])
     l4 = levels["Vierde Verdieping"]
-    slab("plafond vierde geheel", l4["outline"], l4["base"] + l4["h"] - 0.004, l4["base"] + l4["h"] + 0.3, M["plafond"], l4["ceil"])
+    slab("plafond vierde geheel", l4["outline"], l4["base"] + l4["h"] - 0.004, l4["base"] + l4["h"] + 0.01, M["plafond"], l4["ceil"])
+    slab("hoofddak", footprint, l4["base"] + l4["h"] + 0.01, ROOF_Z, M["dak"], l4["ceil"])
     return levels, place
 
 
@@ -1371,10 +1406,11 @@ VIEWS = {
     "wc-boven": ((352, -342), (340, -480), 1.7, 0.6, 11, "Vierde Verdieping", False),
     "kantoor": ((440, -250), (830, -80), 1.55, 0.9, 15, "Vierde Verdieping", False),
     "kantoor-tv": ((690, -40), (560, -340), 1.5, 0.8, 15, "Vierde Verdieping", False),
-    "overloop-boven": ((330, -300), (40, -60), 1.55, 0.9, 14, "Vierde Verdieping", False),
-    "dakterras": ((150, -560), (850, -1060), 1.6, 1.0, 15, "Vierde Verdieping", False),
-    "dakterras-lounge": ((820, -1020), (200, -560), 1.55, 1.2, 15, "Vierde Verdieping", False),
-    "dakterras-vogelvlucht": ((1500, -1700), (430, -760), 13, 0, 22, "Vierde Verdieping", False),
+    "overloop-boven": ((320, -30), (100, -300), 1.6, 0.9, 13, "Vierde Verdieping", False),
+    "dakterras": ((340, -465), (880, -60), 4.65, 3.6, 15, "Vierde Verdieping", False),
+    "dakterras-lounge": ((900, -30), (120, -420), 4.6, 3.8, 15, "Vierde Verdieping", False),
+    "dakterras-vogelvlucht": ((1500, 900), (450, -300), 14, 2.5, 22, "Vierde Verdieping", False),
+    "berging-boven": ((285, -335), (40, -470), 1.6, 0.9, 12, "Vierde Verdieping", False),
     "overzicht-derde": ((470, -560), (470, -560), 15, 0, 30, "Derde Verdieping", True),
     "overzicht-vierde": ((450, -250), (450, -250), 15, 0, 30, "Vierde Verdieping", True),
 }
@@ -1424,6 +1460,9 @@ def render_views(levels, outdir, only):
             # overzicht: plafonds en hogere verdiepingen weg, zodat je van boven in het huis kijkt
             other["coll"].hide_render = overview and other["base"] > lv["base"]
             other["ceil"].hide_render = overview and fname == floor
+        terras = bpy.data.collections.get("dakterras (toekomst)")
+        if terras:
+            terras.hide_render = overview
         if overview:
             cam = camera(name, pos, target, lv["base"] + z, 0, lens)
             cam.data.type = "ORTHO"
