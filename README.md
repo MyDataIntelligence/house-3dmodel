@@ -8,8 +8,9 @@ in de echte buurt en met onze eigen meubels.
 `renders/` bevat fotorealistische beelden uit Blender (Cycles), per ruimte:
 
 - Woonkamer: `woonkamer-tv.png`, `woonkamer-bank.png`, `woonkamer-ramen.png`, `eettafel.png`
-- `keuken.png`, `slaapkamer.png`, `hal.png`, `inloopkast.png`
-- Vierde verdieping: `kantoor.png`, `kantoor-tv.png`, `overloop-boven.png`
+- `keuken.png`, `slaapkamer.png`, `hal.png`, `inloopkast.png`, `badkamer.png`
+- Vierde verdieping: `kantoor.png`, `kantoor-tv.png`, `overloop-boven.png`, `wc-boven.png`
+- Toekomstig dakterras: `dakterras.png`, `dakterras-lounge.png`, `dakterras-vogelvlucht.png`
 - `overzicht-derde.png`, `overzicht-vierde.png`: van bovenaf, zonder plafond
 
 `renders/statenweg-115a.blend` is het Blender-bestand zelf: openen, rondkijken, meubels verschuiven.
@@ -34,12 +35,19 @@ in de echte buurt en met onze eigen meubels.
 - Slaapkamer naast de woonkamer: bed tegen de zandkleurige achterwand, kledingkast, nachtlampjes.
 - Kleine kamer: inloopkast met spiegel en poef.
 - Hal: olijfgroene lambrisering, loper, spiegel, bankje met kapstok, prints en wandlampjes.
-- Keuken en badkamer zoals ze zijn. Het blok in de halkast is de cv-ketel.
+- Badkamer: wandtegels, ligbad met glazen douchewand en regendouche, spiegel en handdoeken.
+- Keuken zoals hij is. Het blok in de halkast is de cv-ketel.
 
 **Vierde verdieping**
 - Kantoor, logeer- en gamekamer: bureau met twee schermen voor het raam, slaapbank, TV met spelcomputer tegen een
   donkergroene wand.
-- Overloop: waskast en een leeshoek met boekenkast; berging met stellingen.
+- Overloop: waskast en een leeshoek met boekenkast. WC met tegels tot 1,2 m en donkergroen erboven.
+- Berging met stelling en een glazen deur naar het dakterras (toekomst).
+
+**Dakterras (toekomst)**
+- Op het platte dak boven woonkamer en keuken (ongeveer 9 x 6,5 m): vlonder, glazen balustrade, loungehoek in de
+  zonnige hoek, eettafel met parasol, plantenbakken en een BBQ. Staat in de collectie `dakterras (toekomst)`, die je
+  in Blender aan en uit zet. De VvE heeft volgens Funda toestemming gegeven; een vergunning is nog nodig.
 
 ## Opnieuw genereren
 

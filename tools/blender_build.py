@@ -279,6 +279,12 @@ def materials():
         "gloei": emissive("gloeilamp", (1.0, 0.75, 0.45), 8),
         "lampkap": emissive("lampkap linnen", (0.95, 0.85, 0.7), 1.2),
         "vuur": emissive("vuur", (1.0, 0.35, 0.08), 6),
+        "wandtegel": planks("wandtegel", (0.82, 0.81, 0.78), (0.8, 0.79, 0.76), plank=(0.3, 0.6), tile=True),
+        "handdoek": fabric("handdoek", (0.42, 0.2, 0.1), 300),
+        "vlonder": planks("hardhouten vlonder", (0.3, 0.17, 0.09), (0.24, 0.13, 0.07), plank=(2.0, 0.14)),
+        "teak": principled("teak", (0.32, 0.19, 0.09), 0.6),
+        "buitenstof": fabric("buitenstof", (0.6, 0.55, 0.47), 120),
+        "cortenstaal": principled("cortenstaal", (0.25, 0.09, 0.035), 0.8, 0.3),
     }
 
 
@@ -463,12 +469,18 @@ def build_items(ds, base, M, coll, floor_h):
         elif kind == "radiator":
             box(name, at + Vector((0, 0, 0.3)), (w, d, 0.9), ang, M["metaal"], coll)
         elif kind == "toilet":
-            box(name + " pot", at, (0.36, 0.5, 0.4), ang, M["sanitair"], coll)
+            # het symbool staat met de achterkant naar +v (tegen de muur)
+            rounded(name + " pot", local(at, ang, 0, -0.04, base), (0.36, 0.5, 0.4), ang, M["sanitair"], coll, 0.12)
+            rounded(name + " bril", local(at, ang, 0, -0.06, base + 0.4), (0.37, 0.46, 0.03), ang, M["sanitair"], coll, 0.12)
+            rounded(name + " reservoir", local(at, ang, 0, d / 2 - 0.08, base + 0.4), (0.38, 0.16, 0.42), ang, M["sanitair"], coll, 0.03)
         elif kind == "bad":
-            box(name, at, (w, d, 0.56), ang, M["sanitair"], coll)
+            rounded(name, at, (w, d, 0.56), ang, M["sanitair"], coll, 0.04)
+            box(name + " kuip", at + Vector((0, 0, 0.555)), (w - 0.14, d - 0.14, 0.01), ang, M["naad"], coll)
+            cylinder(name + " kraan", local(at, ang, -w / 2 + 0.12, 0, base + 0.56), 0.015, 0.25, M["metaal"], coll)
         elif kind in ("wastafel", "fontein"):
             box(name + " meubel", at + Vector((0, 0, 0.45)), (w, d, 0.4), ang, M["eiken"], coll)
-            box(name + " bak", at + Vector((0, 0, 0.85)), (w, d, 0.04), ang, M["sanitair"], coll)
+            rounded(name + " bak", at + Vector((0, 0, 0.85)), (w, d, 0.05), ang, M["sanitair"], coll, 0.02)
+            cylinder(name + " kraan", local(at, ang, 0, d / 2 - 0.05, base + 0.9), 0.012, 0.2, M["metaal"], coll)
         elif kind == "wasmachine":
             box(name, at, (w, d, 0.85), ang, M["sanitair"], coll)
         elif kind == "bureau":
@@ -744,6 +756,91 @@ def skin(name, x0, y0, x1, y1, z0, z1, mat, coll, base=0.0, t=0.02):
     return box(name, Vector((c.x, c.y, base + z0)), ((b - a).length, t, z1 - z0), ang, mat, coll)
 
 
+def add_opening(ds, x, y, width, kind, refid):
+    """Voegt een deur of raam toe aan de muur die het dichtst bij punt (x, y) ligt (plattegrond-cm)."""
+    best = None
+    for w in ds["walls"]:
+        ax, ay, bx, by = w["a"]["x"], w["a"]["y"], w["b"]["x"], w["b"]["y"]
+        L2 = (bx - ax) ** 2 + (by - ay) ** 2
+        if L2 == 0:
+            continue
+        t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2
+        if not 0.1 < t < 0.9:
+            continue
+        d = math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y)
+        if best is None or d < best[0]:
+            best = (d, w, t)
+    best[1]["openings"].append({"type": kind, "refid": refid, "t": best[2], "width": width, "z": 0, "z_height": 220})
+
+
+def garden_chair(name, at, ang, M, coll):
+    box(name + " zitting", local(at, ang, 0, 0, at.z + 0.42), (0.5, 0.5, 0.04), ang, M["teak"], coll)
+    box(name + " rug", local(at, ang, 0, -0.23, at.z + 0.46), (0.5, 0.04, 0.4), ang, M["teak"], coll)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            box(name + " poot", local(at, ang, su * 0.22, sv * 0.22, at.z), (0.025, 0.025, 0.42), ang, M["zwart"], coll)
+
+
+def lounge(name, at, ang, w, M, coll, d=0.85):
+    stof = M["buitenstof"]
+    box(name + " frame", local(at, ang, 0, 0, at.z), (w, d, 0.3), ang, M["teak"], coll)
+    rounded(name + " zitkussen", local(at, ang, 0, 0.05, at.z + 0.3), (w - 0.04, d - 0.12, 0.14), ang, stof, coll, 0.05)
+    rounded(name + " rugkussen", local(at, ang, 0, -d / 2 + 0.12, at.z + 0.42), (w - 0.06, 0.2, 0.42), ang, stof, coll, 0.07)
+
+
+def planter(name, at, ang, w, M, coll):
+    box(name, local(at, ang, 0, 0, at.z), (w, 0.45, 0.55), ang, M["cortenstaal"], coll)
+    n = max(2, int(w / 0.45))
+    for k in range(n):
+        u = -w / 2 + (k + 0.5) * w / n
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.3, location=tuple(local(at, ang, u, 0, at.z + 0.75)))
+        ob = bpy.context.active_object
+        ob.name = name + f" struik {k}"
+        ob.scale = (1.0, 0.8, 0.9 + 0.3 * (k % 2))
+        leafy(ob, 0.1)
+        ob.data.materials.append(M["groen"])
+        for c in ob.users_collection:
+            c.objects.unlink(ob)
+        coll.objects.link(ob)
+
+
+def terrace(M, coll):
+    """Toekomstig dakterras op het platte dak boven woonkamer en keuken, op vloerhoogte van de vierde verdieping."""
+    z = FLOORS["Vierde Verdieping"]
+    # vlonder over het dak, tot de gevel van de vierde verdieping
+    deck = [(0, -492), (0, -1085), (290, -1085), (290, -1130), (775, -1130), (941, -977), (941, -492)]
+    slab("vlonder", [P(x, y) for x, y in deck], z - 0.12, z - 0.02, M["vlonder"], coll)
+    # glazen balustrade rondom, 1 m hoog, net binnen de dakrand
+    edges = [(8, -500, 8, -1077), (8, -1077, 282, -1077), (282, -1077, 282, -1122), (282, -1122, 772, -1122),
+             (772, -1122, 933, -974), (933, -974, 933, -500)]
+    for k, (x0, y0, x1, y1) in enumerate(edges):
+        skin(f"balustrade glas {k}", x0, y0, x1, y1, 0, 1.0, M["glas"], coll, base=z - 0.02, t=0.012)
+        skin(f"balustrade leuning {k}", x0, y0, x1, y1, 1.0, 1.04, M["zwart"], coll, base=z - 0.02, t=0.04)
+    # loungehoek in de zonnige hoek bij de afgeschuinde gevel
+    lounge("loungebank lang", Vector((*P(600, -1075), z)), math.pi, 2.4, M, coll)
+    lounge("loungebank kort", Vector((*P(885, -830), z)), math.pi / 2, 1.8, M, coll)
+    table("loungetafel", Vector((*P(700, -900), z)), 0, M, coll, 0.9, 0.9, 0.35, wood="teak")
+    slab("buitenkleed", [P(520, -1020), P(860, -1020), P(860, -760), P(520, -760)], z - 0.02, z - 0.012, M["kleed blok"], coll)
+    # eettafel met parasol
+    table("tuintafel", Vector((*P(320, -820), z)), math.pi / 2, M, coll, 1.8, 0.9, 0.75, wood="teak")
+    for k, dy in enumerate((-60, 0, 60)):
+        garden_chair(f"tuinstoel {k}", Vector((*P(250, -820 + dy), z)), -math.pi / 2, M, coll)
+        garden_chair(f"tuinstoel {k + 3}", Vector((*P(390, -820 + dy), z)), math.pi / 2, M, coll)
+    cylinder("parasol voet", Vector((*P(320, -820), z)), 0.025, 2.3, M["teak"], coll, 12)
+    cone("parasol doek", Vector((*P(320, -820), z + 2.05)), 1.4, 0.05, 0.4, M["buitenstof"], coll, 8)
+    # plantenbakken langs de randen en een BBQ bij de deur
+    planter("plantenbak links", Vector((*P(35, -720), z)), math.pi / 2, 1.8, M, coll)
+    planter("plantenbak boven", Vector((*P(380, -1100), z)), math.pi, 1.6, M, coll)
+    planter("plantenbak rechts", Vector((*P(910, -600), z)), math.pi / 2, 1.4, M, coll)
+    cylinder("bbq ketel", Vector((*P(60, -560), z + 0.6)), 0.28, 0.3, M["zwart"], coll, 24)
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        box("bbq poot", Vector((*P(60 + 18 * math.cos(a), -560 + 18 * math.sin(a)), z)), (0.03, 0.03, 0.62), a, M["zwart"], coll)
+    # sfeerverlichting: een paar warme puntjes langs de balustrade
+    for k, (x, y) in enumerate([(200, -1080), (500, -1118), (850, -1040), (928, -700)]):
+        point_light(f"terraslicht {k}", Vector((*P(x, y), z + 1.1)), 8, coll)
+
+
 def stage(M, coll, coll4):
     """Complete inrichting. Coördinaten in plattegrond-cm (y naar beneden), zoals in Floorplanner."""
     z = 0.0
@@ -786,11 +883,43 @@ def stage(M, coll, coll4):
         point_light(f"bedlamp {s} licht", Vector((*P(x, -40), z + 0.8)), 12, coll)
     frame("print boven bed", Vector((*P(640, -9), z + 1.25)), 0, 1.0, 0.7, M["kunst1"], M, coll)
 
-    # ---------------- kleine kamer: inloopkast
+    # ---------------- kleine kamer: inloopkast (4,1 x 1,8 m)
     wardrobe("inloopkast links", Vector((*P(110, -163), z)), math.pi, 1.9, M, coll)
-    wardrobe("inloopkast rechts", Vector((*P(360, -163), z)), math.pi, 1.0, M, coll)
+    # open hanggedeelte rechts van de deur: roede met kleding en een plank erboven
+    box("hangroede", local(Vector((*P(358, -165), z)), math.pi, 0, 0, z + 1.75), (1.05, 0.02, 0.02), math.pi, M["messing"], coll)
+    box("plank boven roede", local(Vector((*P(358, -168), z)), math.pi, 0, 0, z + 1.95), (1.1, 0.4, 0.03), math.pi, M["walnoot"], coll)
+    import random
+    rnd = random.Random(3)
+    u = -0.48
+    while u < 0.48:
+        cw = rnd.uniform(0.03, 0.07)
+        ln = rnd.uniform(0.7, 1.15)
+        box("kledingstuk", local(Vector((*P(358, -165), z)), math.pi, u, 0, z + 1.73 - ln), (cw, 0.42, ln), math.pi,
+            M[rnd.choice(["linnen", "slaapbank", "regalo", "boek2", "kastwit", "leer"])], coll)
+        u += cw + 0.01
+    box("schoenenrek", local(Vector((*P(358, -168), z)), math.pi, 0, 0, z), (1.05, 0.35, 0.3), math.pi, M["walnoot"], coll)
+    # kaptafel onder het raam en een spiegel naast de deur
+    table("kaptafel", Vector((*P(70, -38), z)), 0, M, coll, 0.9, 0.4, 0.75, wood="walnoot")
+    rounded("krukje", Vector((*P(70, -95), z)), (0.38, 0.38, 0.45), 0, M["leer"], coll, 0.06)
     box("spiegel inloopkast", local(Vector((*P(418, -90), z)), math.pi / 2, 0, 0.01, z + 0.25), (0.5, 0.02, 1.6), math.pi / 2, M["spiegel"], coll)
-    rounded("poef", Vector((*P(250, -80), z)), (0.45, 0.45, 0.42), 0, M["leer"], coll, 0.08)
+    slab("kleed inloopkast", [P(160, -120), P(330, -120), P(330, -40), P(160, -40)], z + 0.001, z + 0.01, M["kleed"], coll)
+    pendant("lamp inloopkast", P(240, -100), ceil3, M, coll, 0.5)
+
+    # ---------------- badkamer: wandtegels, spiegel, handdoeken, plant
+    for k, (x0, y0, x1, y1, dx, dy) in enumerate([(17, -500, 17, -332, 1, 0), (17, -500, 195, -500, 0, 1),
+                                                  (17, -332, 195, -332, 0, -1), (195, -500, 195, -425, -1, 0),
+                                                  (195, -335, 195, -332, -1, 0)]):
+        skin(f"wandtegels badkamer {k}", x0 + dx, y0 + dy, x1 + dx, y1 + dy, 0, 2.1, M["wandtegel"], coll)
+    box("spiegel badkamer", local(Vector((*P(145, -334), z)), 0, 0, 0.01, z + 1.0), (0.6, 0.02, 0.8), 0, M["spiegel"], coll)
+    box("handdoek radiator", local(Vector((*P(158, -486), z)), 0, 0, 0, z + 0.8), (0.4, 0.04, 0.35), 0, M["handdoek"], coll)
+    # douche boven het bad: glazen wand op de badrand en een regendouche
+    skin("douchewand", 95, -500, 95, -415, 0.56, 1.96, M["glas"], coll, t=0.01)
+    skin("douchewand profiel", 95, -415, 95, -413, 0.56, 1.96, M["metaal"], coll, t=0.015)
+    cylinder("douchestang", Vector((*P(22, -480), z)), 0.012, 2.05, M["metaal"], coll, 12)
+    cylinder("regendouche", Vector((*P(45, -480), z + 2.05)), 0.12, 0.012, M["metaal"], coll, 32)
+    box("handdoek bad", local(Vector((*P(95, -470), z)), math.pi / 2, 0, 0, z + 0.5), (0.35, 0.05, 0.3), math.pi / 2, M["linnen"], coll)
+    plant("plantje badkamer", Vector((*P(32, -345), z + 0.56)), M, coll, 0.25)
+    point_light("lamp badkamer", Vector((*P(110, -416), z + ceil3 - 0.1)), 40, coll, size=0.1)
 
     # ---------------- hal: olijfgroene lambrisering, loper, spiegel, kapstok en wandlampjes
     # (x0, y0, x1, y1, richting de hal in) per stuk muur zonder deur
@@ -826,12 +955,24 @@ def stage(M, coll, coll4):
     pendant("lamp kantoor", P(620, -190), ceil4, M, coll4, 0.6)
     plant("plant kantoor", Vector((*P(820, -320), z4)), M, coll4, 1.0)
 
+    # ---------------- vierde verdieping: wc met tegels, donkergroen erboven, spiegeltje en print
+    for k, (x0, y0, x1, y1, dx, dy) in enumerate([(303, -485, 303, -334, 1, 0), (390, -485, 390, -334, -1, 0),
+                                                  (303, -485, 390, -485, 0, 1)]):
+        skin(f"wc tegels {k}", x0 + dx, y0 + dy, x1 + dx, y1 + dy, 0, 1.2, M["wandtegel"], coll4, base=z4)
+        skin(f"wc verf {k}", x0 + dx, y0 + dy, x1 + dx, y1 + dy, 1.2, 2.61, M["donkergroen"], coll4, base=z4)
+    box("spiegel wc", local(Vector((*P(305, -356), z4)), -math.pi / 2, 0, 0.01, z4 + 1.05), (0.35, 0.02, 0.45), -math.pi / 2, M["spiegel"], coll4)
+    frame("print wc", Vector((*P(346, -483), z4 + 1.35)), math.pi, 0.3, 0.4, M["kunst2"], M, coll4)
+    point_light("lamp wc", Vector((*P(346, -410), z4 + 2.5)), 20, coll4, size=0.08)
+
     # ---------------- vierde verdieping: overloop met wasruimte en leeshoek, berging met stellingen
     wardrobe("waskast", Vector((*P(40, -92), z4)), -math.pi / 2, 0.75, M, coll4, d=0.68, h=2.1)
     shelves("boekenkast overloop", Vector((*P(374, -130), z4)), math.pi / 2, 1.1, M, coll4)
     armchair("fauteuil overloop", Vector((*P(290, -80), z4)), math.radians(20), M["leer"], M, coll4)
     floor_lamp("leeslamp overloop", Vector((*P(345, -45), z4)), M, coll4, 1.45)
-    shelves("stelling berging", Vector((*P(150, -466), z4)), math.pi, 2.4, M, coll4, d=0.4, h=2.0, n=4, books=False)
+    shelves("stelling berging", Vector((*P(27, -405), z4)), -math.pi / 2, 1.4, M, coll4, d=0.4, h=2.0, n=4, books=False)
+
+    # ---------------- toekomstig dakterras (eigen collectie, in Blender aan en uit te zetten)
+    terrace(M, collection("dakterras (toekomst)", coll4))
 
 
 # ---------------------------------------------------------------- omgeving (3D BAG)
@@ -1126,6 +1267,9 @@ def build(project, M, bag_path):
         lc = collection(f["name"].lower(), root)
         walls, floors, ceil, inside = (collection(f"{f['name'].lower()} {n}", lc)
                                         for n in ("muren", "vloeren", "plafonds", "inrichting"))
+        if ds["name"] == "VV":
+            # toekomst: glazen deur vanuit de berging naar het dakterras
+            add_opening(ds, 165, -488, 90, "door", "17bca75eafd741e7b36f796259b590976391b5a0")
         build_walls(ds, base, floor_h, M, walls)
         xs = [w[k]["x"] for w in ds["walls"] for k in "ab"]
         ys = [w[k]["y"] for w in ds["walls"] for k in "ab"]
@@ -1222,10 +1366,15 @@ VIEWS = {
     "keuken": ((240, -775), (60, -1040), 1.55, 1.0, 14, "Derde Verdieping", False),
     "slaapkamer": ((465, -260), (760, -60), 1.55, 0.8, 15, "Derde Verdieping", False),
     "hal": ((262, -235), (250, -700), 1.6, 1.1, 14, "Derde Verdieping", False),
-    "inloopkast": ((380, -60), (40, -140), 1.55, 1.0, 14, "Derde Verdieping", False),
+    "inloopkast": ((405, -55), (20, -125), 1.55, 1.0, 13, "Derde Verdieping", False),
+    "badkamer": ((190, -385), (30, -440), 1.65, 0.75, 11, "Derde Verdieping", False),
+    "wc-boven": ((352, -342), (340, -480), 1.7, 0.6, 11, "Vierde Verdieping", False),
     "kantoor": ((440, -250), (830, -80), 1.55, 0.9, 15, "Vierde Verdieping", False),
     "kantoor-tv": ((690, -40), (560, -340), 1.5, 0.8, 15, "Vierde Verdieping", False),
     "overloop-boven": ((330, -300), (40, -60), 1.55, 0.9, 14, "Vierde Verdieping", False),
+    "dakterras": ((150, -560), (850, -1060), 1.6, 1.0, 15, "Vierde Verdieping", False),
+    "dakterras-lounge": ((820, -1020), (200, -560), 1.55, 1.2, 15, "Vierde Verdieping", False),
+    "dakterras-vogelvlucht": ((1500, -1700), (430, -760), 13, 0, 22, "Vierde Verdieping", False),
     "overzicht-derde": ((470, -560), (470, -560), 15, 0, 30, "Derde Verdieping", True),
     "overzicht-vierde": ((450, -250), (450, -250), 15, 0, 30, "Vierde Verdieping", True),
 }
