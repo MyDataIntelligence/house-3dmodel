@@ -15,9 +15,19 @@ assert len(list((root / 'media').glob('*.webp'))) == 44
 assert (root / 'dak.jpg').stat().st_size > 10000
 
 mattress=next(v for l,n,k,v,i in data['meshes'] if n=='logeerbed matras')
-assert [max(mattress[j::3])-min(mattress[j::3]) for j in (0,2)]==[2000,1400]
+assert [max(mattress[j::3])-min(mattress[j::3]) for j in (0,2)]==[1400,2000]
 assert sum(n.startswith('logeerbed kussen') for l,n,*_ in data['meshes'])==2
-assert {n for l,n,*_ in data['meshes'] if n.startswith('plan ')}=={'plan vloer','plan plafond'}
+def meshes(prefix):
+    return [v for l,n,k,v,i in data['meshes'] if n.startswith(prefix)]
+
+jambs=sorted(meshes('plan penant'),key=lambda v:min(v[2::3]))
+assert len(jambs)==2 and min(jambs[1][2::3])-max(jambs[0][2::3])==2400
+assert min(meshes('plan bovenstrook')[0][1::3])==2300
+assert max(max(v[::3]) for v in meshes('werkstoel'))<min(meshes('logeerbed ombouw')[0][::3])
+assert len(meshes('plant overloop blad'))==13 and meshes('leesfauteuil poef')
+assert len(meshes('lichtsnoer bol'))==16
+assert len([n for _,n,*_ in data['meshes'] if n.startswith('domaso ') and 'zitting' in n])==8
+assert max(meshes('eettafel golfblad')[0][1::3])==760
 assert not any(l==0 and n.startswith('boekenkast') for l,n,*_ in data['meshes'])
 chaise=next(v for l,n,k,v,i in data['meshes'] if n=='regalo onderbak chaise')
 assert min(chaise[::3])>max(max(v[::3]) for l,n,k,v,i in data['meshes'] if n.startswith('salontafel'))
@@ -63,7 +73,8 @@ with sync_playwright() as pw:
     page.locator('article').get_by_role('button',name='Bekijk beneden').click()
     snap('badbeneden')
     compare('Plan')
-    snap('leeg')
+    snap('toiletbeneden')
+    assert 'Toilet beneden' in page.inner_text('#compare')
     assert not state()['current']['bath']
     page.locator('article').get_by_role('button',name='Bekijk boven').click()
     page.select_option('#level select',index=0)
@@ -123,6 +134,10 @@ with sync_playwright() as pw:
     click('Sfeerbeelden')
     click('Jouw voorbeeld')
     page.click('#exit')
+    page.locator('#tray button').nth(4).click()
+    snap('tafel')
+    page.locator('#tray button').nth(5).click()
+    snap('stoel')
     click('Bekijk de gevel')
     snap('gevel')
     page.select_option('#level select',index=1)
@@ -193,9 +208,13 @@ with sync_playwright() as pw:
     click('Toon verdiepingen onder het dak')
     snap('stack')
     click('Alleen dak')
+    click('Terrasidee verbergen')
+    assert not state()['terrace']
     click('Toon terrasidee')
     assert state()['terrace']
     snap('terras')
+    click('Bekijk de loungehoek')
+    snap('lounge')
     page.select_option('#level select',index=1)
     click('Rondlopen')
     page.keyboard.down('w')

@@ -251,7 +251,7 @@ def materials():
         "pot": principled("pot", (0.75, 0.68, 0.6), 0.7),
         "boom": principled("bladerdak", (0.12, 0.26, 0.07), 0.8),
         "regalo": fabric("regalo roest", (0.2, 0.075, 0.035)),
-        "domaso": fabric("domaso roest tweed", (0.14, 0.06, 0.035), 260),
+        "domaso": fabric("domaso roest tweed", (0.76, 0.66, 0.51), 260),
         "noten": principled("notenhout", (0.11, 0.045, 0.02), 0.45),
         "walnoot": walnut(),
         "scherm": screen(),
@@ -811,6 +811,94 @@ def planter(name, at, ang, w, M, coll):
         coll.objects.link(ob)
 
 
+def stem(name, a, b, r, mat, coll):
+    v=Vector(b)-Vector(a)
+    ob=cylinder(name, a, r, v.length, mat, coll, 10)
+    ob.rotation_euler=v.to_track_quat('Z','Y').to_euler()
+
+
+def foliage(name,x,y,z,h,M,coll):
+    """Tapered ceramic planter and arched, folded strelitzia leaves."""
+    r=min(.225,h*.146)
+    cone(name+' pot',(x,y,z),r*.78,r,h*.235,M['pot'],coll)
+    cylinder(name+' aarde',(x,y,z+h*.22),r*.98,.015,M['noten'],coll)
+    for i in range(13):
+        a=i*2.399
+        u=Vector((math.cos(a),math.sin(a),0))
+        v=Vector((-u.y,u.x,0))
+        t=i/12
+        foot=Vector((x,y,z+h*.222))+u*r*.27
+        base=foot+u*(.055+.064*(1-t))*h+Vector((0,0,(.19+.23*t)*h))
+        stem(name+' steel',foot,base,.006,M['groen'],coll)
+        points=[];faces=[]
+        for j in range(11):
+            s=j/10
+            width=.061*h*(.012+math.sin(math.pi*s)**.67)
+            mid=base+u*h*s*(.21-.14*t)+Vector((0,0,h*(s*(.035+.31*t)+.088*math.sin(math.pi*s))))
+            for k in (-1,0,1):
+                points.append(mid+v*width*k+Vector((0,0,abs(k)*width*.36)))
+            if j:
+                for k in (3*j,3*j+1):faces.append((k-3,k-2,k+1,k))
+        me=bpy.data.meshes.new(name)
+        me.from_pydata(points,[],faces)
+        me.materials.append(M['groen'] if i%3 else M['olijf'])
+        coll.objects.link(bpy.data.objects.new(name+' blad',me))
+
+
+def dining(M,coll):
+    oak=principled("naturel eiken",(.60,.372,.178),.47)
+    pts=[]
+    for i in range(160):
+        t=i*math.tau/160
+        x=math.cos(t)
+        y=math.sin(t)*(.48+.37*x*x+.085*math.cos(3*math.pi*x+.45*math.sin(t)))
+        pts.append(Vector((5.65+1.30*x,9.28+y)))
+    top=slab('eettafel golfblad',pts,.714,.76,oak,coll)
+    edge=top.modifiers.new('zachte rand','BEVEL');edge.width=.019;edge.segments=4
+    for x in (4.99,6.31):
+        cylinder('eettafel voet',(x,9.28,0),.216,.715,oak,coll,48)
+        for i in range(40):
+            a=i*math.tau/40
+            cylinder('eettafel rib',(x+.214*math.cos(a),9.28+.214*math.sin(a),0),.013,.71,oak,coll,8)
+    for k,dx in enumerate((-.96,-.32,.32,.96)):
+        for side in (-1,1):
+            domaso('domaso '+str(k+(4 if side>0 else 0)),Vector((5.65+dx,9.28+side*.798,0)),math.pi if side>0 else 0,M,coll)
+    # Ribbed linen pendant with a scalloped outline.
+    stem('hanglamp snoer',(5.65,9.28,2.025),(5.65,9.28,2.59),.009,M['zwart'],coll)
+    pts=[];faces=[]
+    for j,r in enumerate((.219,.334,.376,.365,.316,.25,.178,.099,.037)):
+        for k in range(96):
+            a=k*math.tau/96
+            radius=r*(1-.043*math.cos(12*a))
+            pts.append((5.65+radius*math.cos(a),9.28+radius*math.sin(a),1.52+j*.065))
+            if j:
+                i=(j-1)*96+k;n=(j-1)*96+(k+1)%96
+                faces.append((i,n,n+96,i+96))
+    me=bpy.data.meshes.new('linnen');me.from_pydata(pts,[],faces)
+    me.materials.append(M['linnen']);coll.objects.link(bpy.data.objects.new('hanglamp linnen',me))
+    point_light('pendant licht',Vector((5.65,9.28,1.53)),22,coll)
+    # Deep swivel chair and matching footrest, facing diagonally into the room.
+    at=Vector((8.34,8.48,0));ang=1.09
+    cloth=fabric('boucle room',(.73,.61,.45),320)
+    def soft(title,u,v,z,w,d,h,col=cloth):
+        rounded('leesfauteuil '+title,local(at,ang,u,v,z),(w,d,h),ang,col,coll,.122)
+    for v,r in [(0,.33),(.99,.215)]:
+        cylinder('leesfauteuil voet',local(at,ang,0,v,0),r,.043,M['noten'],coll)
+        cylinder('leesfauteuil as',local(at,ang,0,v,0),.064,.24,M['zwart'],coll)
+    soft('kuip',0,0,.196,1.06,1.01,.209)
+    soft('zit',0,.097,.325,.85,.82,.16)
+    soft('rug',0,-.371,.332,1.02,.31,.802)
+    soft('hoofd',0,-.191,.89,.73,.182,.237)
+    for side in [-1,1]:soft('arm',side*.456,.026,.354,.211,.92,.324)
+    soft('lende',0,-.10,.473,.52,.196,.262,M['olijf'])
+    soft('poef',0,.99,.188,.71,.492,.229)
+    floor_lamp("leeslamp",Vector((8.89,7.63,0)),M,coll,1.52)
+    foliage('plant hoek',8.16,9.86,0,1.87,M,coll)
+    foliage('plant eetkamer',3.65,10.48,0,1.34,M,coll)
+    foliage('plant salon',4.66,4.76,0,1.77,M,coll)
+    foliage('plant raam',5.38,4.44,0,.82,M,coll)
+
+
 def terrace(M, coll):
     """Toekomstig dakterras op het hoofddak, boven de vierde verdieping (bovenste slaapkamer en overloop)."""
     z = ROOF_Z
@@ -822,14 +910,29 @@ def terrace(M, coll):
     for k, (x0, y0, x1, y1) in enumerate(edges):
         skin(f"balustrade glas {k}", x0, y0, x1, y1, 0, 1.0, M["glas"], coll, base=z, t=0.012)
         skin(f"balustrade leuning {k}", x0, y0, x1, y1, 1.0, 1.04, M["zwart"], coll, base=z, t=0.04)
-    # twee dakluiken met glazen opbouw, boven de steile trappen in de berging en op de overloop
-    for name, (x, y) in (("berging", (235, -440)), ("overloop", (265, -285))):
-        box(f"dakluik {name} opstand", Vector((*P(x, y), z)), (0.8, 1.0, 0.25), 0, M["zwart"], coll)
-        box(f"dakluik {name} glas", Vector((*P(x, y), z + 0.25)), (0.76, 0.96, 0.8), 0, M["glas"], coll, shadow=False)
-        box(f"dakluik {name} dak", Vector((*P(x, y), z + 1.05)), (0.8, 1.0, 0.04), 0, M["zwart"], coll)
+    # Leave roof equipment and the route along the centre free.
+    for x,y in [(8.85,3.82),(6.47,.53),(1.05,.69)]:
+        foliage('terrasgroen',x,y,z,1.48,M,coll)
+    for x,y in [(5.62,3.91),(9.05,3.91),(9.05,.34)]:
+        cylinder('lichtsnoer mast',(x,y,z),.023,2.41,M['zwart'],coll)
+    for x,y,dx,dy in [(5.62,3.91,3.43,0),(9.05,3.91,0,-3.57)]:
+        last=(x,y,z+2.4)
+        for k in range(1,17):
+            t=k/16
+            tip=(x+dx*t,y+dy*t,z+2.4-.26*math.sin(t*math.pi))
+            stem('lichtsnoer kabel',last,tip,.008,M['zwart'],coll)
+            if k%2:
+                cylinder('lichtsnoer fitting',(tip[0],tip[1],tip[2]-.064),.019,.064,M['zwart'],coll)
+                rounded('lichtsnoer bol',(tip[0],tip[1],tip[2]-.143),(.086,.086,.091),0,M['gloei'],coll,.042)
+            last=tip
+    for x,mat in [(6.70,M['olijf']),(7.96,M['regalo']),(8.30,M['olijf'])]:
+        rounded('loungebank sierkussen',(x,.65,z+.44),(.33,.145,.32),0,mat,coll,.07)
+    for i in range(3):
+        cylinder('loungetafel kaars',(7.12+i*.118,1.86,z+.35),.043,.18-.043*i,M['linnen'],coll)
+    foliage('terrasgroen',6.15,3.88,z,1.05,M,coll)
     # loungehoek aan de zonkant (boven de slaapkamer), eettafel met parasol in het midden
-    lounge("loungebank lang", Vector((*P(700, -48), z)), 0, 2.4, M, coll)
-    lounge("loungebank kort", Vector((*P(887, -230), z)), math.pi / 2, 1.8, M, coll)
+    lounge("loungebank lang", Vector((*P(744, -58), z)), 0, 2.4, M, coll)
+    lounge("loungebank kort", Vector((*P(881, -223), z)), math.pi / 2, 1.8, M, coll)
     table("loungetafel", Vector((*P(720, -190), z)), 0, M, coll, 0.9, 0.9, 0.35, wood="teak")
     slab("buitenkleed", [P(560, -340), P(860, -340), P(860, -90), P(560, -90)], z, z + 0.008, M["kleed blok"], coll)
     table("tuintafel", Vector((*P(450, -250), z)), math.pi / 2, M, coll, 1.8, 0.9, 0.75, wood="teak")
@@ -839,7 +942,7 @@ def terrace(M, coll):
     cylinder("parasol voet", Vector((*P(450, -250), z)), 0.025, 2.3, M["teak"], coll, 12)
     cone("parasol doek", Vector((*P(450, -250), z + 2.05)), 1.4, 0.05, 0.4, M["buitenstof"], coll, 8)
     # plantenbakken langs de randen en een BBQ bij het luik
-    planter("plantenbak achter", Vector((*P(620, -460), z)), math.pi, 1.8, M, coll)
+    planter("plantenbak achter", Vector((*P(607, -452), z)), math.pi, 1.8, M, coll)
     planter("plantenbak links", Vector((*P(32, -390), z)), -math.pi / 2, 1.2, M, coll)
     planter("plantenbak voor", Vector((*P(300, -32), z)), 0, 1.6, M, coll)
     cylinder("bbq ketel", Vector((*P(400, -440), z + 0.6)), 0.28, 0.3, M["zwart"], coll, 24)
@@ -1017,9 +1120,9 @@ def furnishing(M, c, upper):
     cube("tapijt kantoor",6.225,1.81,.001,4.45,3.32,.011,carpet)
     base+=.012
     cube("bureau werkblad",6.085,.555,.714,3,.75,.036,walnut,.008)
-    for x in [4.67,6.085,7.50]:
+    for x in [4.67,5.72,7.50]:
         cube("bureau steun",x,.555,0,.045,.69,.714,dark)
-    for i,x in enumerate([5.335,6.835]):
+    for i,x in enumerate([5.195,6.245]):
         name="werkstoel"+str(i+1)
         # One 34-inch 21:9 panel per seat.
         cube("bureau voet",x,.39,.75,.276,.19,.014,dark)
@@ -1041,24 +1144,26 @@ def furnishing(M, c, upper):
         for side in (-1,1):
             cube(name+" steun",x+side*.27,1.36,.448,.025,.036,.222,dark)
             cube(name+" arm",x+side*.27,1.32,.655,.053,.28,.026,dark,.012)
-    tasklamp("bureau lamp",6.085,.399,.75)
+    tasklamp("bureau lamp",5.72,.399,.75)
     cube("bureau wandplank",6.085,.28,1.60,2.99,.23,.034,walnut)
     for k in range(9):
         cube("bureau boek",4.8+.047*k,.29,1.635,.044,.18,.19+.024*(k%4),wool[k%7])
     plant("bureau groen",Vector((7.22,.28,base+1.635)),M,coll,.40)
-    # Double guest bed. Keep entrance and balcony sides clear.
-    cube("logeerbed ombouw",6.14,2.699,.041,2.09,1.48,.30,oak,.022)
-    cube("logeerbed matras",6.14,2.699,.341,2,1.40,.16,M["linnen"],.047)
-    cube("logeerbed dekbed",6.28,2.699,.49,1.76,1.43,.092,flax,.043)
-    cube("logeerbed hoofdbord",5.109,2.699,0,.07,1.48,.92,sage,.027)
-    for y in [2.351,3.047]:
-        cube("logeerbed kussen",5.39,y,.51,.46,.635,.15,M["linnen"],.069)
-    cube("logeerbed plaid",6.84,2.699,.58,.412,1.45,.025,wool[0],.011)
+    # Keep the 3 m desk and two chairs clear of the vertical double bed.
+    for o in coll.objects:
+        if o.name.startswith(("bureau ","werkstoel")):o.location.x-=.495
+    cube("logeerbed ombouw",7.06,2.345,.041,1.48,2.09,.30,oak,.022)
+    cube("logeerbed matras",7.06,2.345,.341,1.4,2,.16,M["linnen"],.047)
+    cube("logeerbed dekbed",7.06,2.205,.49,1.43,1.76,.092,flax,.043)
+    cube("logeerbed hoofdbord",7.06,3.396,0,1.48,.082,.92,sage,.027)
+    for x in [6.71,7.41]:
+        cube("logeerbed kussen",x,3.09,.51,.635,.46,.15,M["linnen"],.069)
+    cube("logeerbed plaid",7.06,1.64,.58,1.45,.412,.025,wool[0],.011)
     for i in range(6):
-        cube("logeerbed streep",6.693+i*.055,2.699,.606,.012,1.44,.003,flax)
+        cube("logeerbed streep",7.06,1.485+i*.055,.606,1.44,.012,.003,flax)
     for i in range(3):
-        frame("kunst logeerbed",Vector((5.52+i*.62,3.445,base+1.17)),math.pi,.49,.69,wool[[0,2,1][i]],M,coll)
-    plant("plant logeerkamer",Vector((8.08,.46,base)),M,coll,1.16)
+        frame("kunst logeerbed",Vector((6.49+i*.57,3.445,base+1.17)),math.pi,.46,.69,wool[[0,2,1][i]],M,coll)
+    foliage("plant logeerkamer",7.84,.56,base,1.44,M,coll)
     pendant("lamp kantoor",P(620,-203),2.61+base,M,coll,.48)
 
 
@@ -1129,6 +1234,9 @@ def remodel(M, coll, coll4):
     # Continuous oak infill over the former partition and shaft.
     block('plan vloer',3.037,9.020,-.016,.375,3.36,.017,M['eiken'])
     block('plan plafond',3.037,9.020,2.589,.375,3.36,.055,M['plafond'])
+    for y in (7.58,10.46):
+        block('plan penant',3.165,y,0,.10,.48,2.59,M['muur'])
+    block('plan bovenstrook',3.165,9.02,2.30,.10,2.4,.29,M['muur'])
     for o in coll.objects:
         if o.name.startswith(('pui','plan ')):
             o.hide_render=True
@@ -1183,14 +1291,7 @@ def stage(M, coll, coll4):
     for x,mat in [(6.60,M["olijf"]),(8.41,M["linnen"])]:
         rounded("regalo sierkussen",(x,4.356,.441),(.414,.155,.35),0,mat,coll,.065)
     # Eethoek aan de keukenzijde.
-    table("eettafel", Vector((*P(585, -935), z)), 0, M, coll, 2.0, 0.95, 0.75, wood="walnoot")
-    for k, dx in enumerate((-62, 0, 62)):
-        domaso(f"domaso {k}", Vector((*P(585 + dx, -1010), z)), math.pi, M, coll)
-        domaso(f"domaso {k + 3}", Vector((*P(585 + dx, -860), z)), 0, M, coll)
-    pendant("hanglamp eettafel", P(585, -935), ceil3, M, coll)
-    plant("plant hoek", Vector((*P(790, -1000), z)), M, coll, 1.2)
-    armchair("leesfauteuil", Vector((*P(845, -790), z)), math.radians(45), M["leer"], M, coll)
-    floor_lamp("leeslamp", Vector((*P(890, -755), z)), M, coll, 1.45)
+    dining(M,coll)
 
     # ---------------- slaapkamer naast de woonkamer
     skin("slaapkamer achterwand", 441, -9, 880, -9, 0, ceil3, M["zand"], coll)
@@ -1254,6 +1355,7 @@ def stage(M, coll, coll4):
     point_light("lamp wc", Vector((*P(346, -410), z4 + 2.5)), 20, coll4, size=0.08)
 
     # ---------------- vierde verdieping: overloop met wasruimte en leeshoek, berging met stellingen
+    foliage("plant overloop",1.56,.862,z4,1.96,M,coll4)
     wardrobe("waskast", Vector((*P(40, -92), z4)), -math.pi / 2, 0.75, M, coll4, d=0.68, h=2.1)
     shelves("boekenkast overloop", Vector((*P(374, -130), z4)), math.pi / 2, 1.1, M, coll4)
     armchair("fauteuil overloop", Vector((*P(290, -80), z4)), math.radians(20), M["leer"], M, coll4)

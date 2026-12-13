@@ -69,7 +69,7 @@ export async function viewer(stage,onPick,onMove){
  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.35;shadow.receiveShadow=true;scene.add(shadow)
  const photos=photoScene(scene),home=await makeHome(scene),human=person(),rooftop=buildRoof()
  scene.add(human,rooftop)
- let fullKitchen=false
+ let kitchenPassage=false,terrace=false
  let street=false,stacked=false,level=0,mode=0,cut=1.24,walk=false,dirty=true,drag=null,focus,selection,angle=0,pitch=0,step=0
  const keys={},eye=new V(),ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0)
  const map=document.querySelector('#map'),ctx=map.getContext('2d')
@@ -90,9 +90,9 @@ export async function viewer(stage,onPick,onMove){
    camera.position.copy(controls.target).addScaledVector(new V(.53,.15,-.83).normalize(),Math.max(35,25/camera.aspect))
    controls.update();redraw();return
   }
-  const target=new V(4.55,-.15,level===1?-2.05:-5.22)
+  const target=new V(4.55,-.15,level===1?-2.05:terrace?-2.46:-5.22)
   if(stacked)target.y=-2.6
-  const dist=(stacked?1.26:1)*Math.max((level===1?16.8:25.5),(level===1?21:25.5)/camera.aspect)
+  const dist=(stacked?1.26:1)*Math.max((level===1?16.8:terrace?15:25.5),(level===1?21:terrace?18:25.5)/camera.aspect)
   const direction=mode===1?new V(0,1,.0001):new V(-.41,stacked?.46:1,.56)
   camera.fov=36;camera.updateProjectionMatrix()
   controls.target.copy(target);camera.position.copy(target).addScaledVector(direction.normalize(),dist)
@@ -112,7 +112,8 @@ export async function viewer(stage,onPick,onMove){
   const changed=street!==showStreet||level!==l||mode!==m||!focus||stacked!==stack
   street=showStreet;stacked=stack
   level=l;mode=m;walk=m>=2
-  fullKitchen=l===0&&!!state.openKitchen
+  terrace=l===2&&!!state.terrace&&!stack
+  kitchenPassage=l===0&&!!state.openKitchen
   home.apply(state,l,walk,stacked?3:mode===1?.37:cut)
   home.layers[2].visible=l===2&&!!state.terrace
   rooftop.visible=l===2
@@ -144,12 +145,12 @@ export async function viewer(stage,onPick,onMove){
    ctx.beginPath();for(const [x,z] of p)ctx.lineTo(x/(level===2?1:100),z/(level===2?1:100))
    ctx.closePath();ctx.fill();ctx.stroke()
   }
-  if(fullKitchen)ctx.fillRect(2.78,-10.69,.55,3.33)
+  if(kitchenPassage)ctx.fillRect(2.78,-10.22,.55,2.4)
   ctx.translate(eye.x,eye.z);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-1,-1.7);ctx.lineTo(1,-1.7);ctx.fillStyle='#25876e66';ctx.fill()
   ctx.beginPath();ctx.arc(0,0,.32,0,Math.PI*2);ctx.fillStyle='#115643';ctx.fill();ctx.restore()
  }
  const inside=(x,z)=>level===2?x>-.32&&x<9.18&&z> -11&&z<-.15&&x-z<18.94:
-  (fullKitchen&&x>2.78&&x<3.33&&z< -7.34&&z> -10.70)||home.plans[level].some(poly=>{
+  (kitchenPassage&&x>2.78&&x<3.33&&z< -7.82&&z> -10.22)||home.plans[level].some(poly=>{
    let ok=false
    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
     const [a,b]=poly[i],[c,d]=poly[j]

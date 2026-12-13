@@ -7,14 +7,14 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const catalog = {
- regalo:'Hoekbank Regalo',salontafel:'Druppeltafel',vloerkleed:'Vloerkleed',eettafel:'Eettafel',domaso:'Stoel Domaso',
- 'tv-meubel':'TV-meubel',leesfauteuil:'Leesfauteuil',paradijsvogel:'Strelitzia',boekenkast:'Boekenkast',plant:'Plant',
+ regalo:'Hoekbank Regalo',salontafel:'Druppeltafel',vloerkleed:'Vloerkleed',eettafel:'Eettafel · eiken',domaso:'Stoel Domaso',
+ 'tv-meubel':'TV-meubel',leesfauteuil:'Relaxfauteuil met poef',paradijsvogel:'Strelitzia',boekenkast:'Boekenkast',plant:'Plant',
  leeslamp:'Leeslamp',vloerlamp:'Vloerlamp',bed:'Tweepersoonsbed',kledingkast:'Kledingkast',schoenenbank:'Schoenenbank',garenkast:'Garenkast',haaktafel:'Haaktafel',haakstoel:'Haakstoel',haakkruk:'Krukje',haakmand:'Haakmand',werkstoel1:'Bureaustoel links',werkstoel2:'Bureaustoel rechts',logeerbed:'Logeerbed',hoge:'Keukenkasten',
  bureau:'Duobureau',fauteuil:'Fauteuil',waskast:'Wasmachine + droger',loungebank:'Loungebank',tuintafel:'Tuintafel',
  tuinstoel:'Tuinstoel',loungetafel:'Loungetafel',parasol:'Parasol',bbq:'Barbecue',kaptafel:'Kaptafel',krukje:'Krukje'
 }
 export const palettes={
- 'Statenweg':['#b4603d','#71272f','#913f27','#76472e','#dec39e','#f3eee6','#838154'],
+ 'Statenweg':['#b4603d','#71272f','#e1d3bf','#76472e','#dec39e','#f3eee6','#838154'],
  'Duinzand':['#dfd0ba','#ded2be','#b7926a','#b48c64','#e2c89f','#fff8ec','#acb499'],
  'Botanisch':['#547563','#d6ae77','#426752','#784831','#c5a67c','#f0eadc','#394e40'],
  'Bauhaus':['#bc3022','#e1b641','#254d93','#312821','#e6c698','#faf6ef','#237463'],
@@ -34,7 +34,7 @@ function surface(kind){
  }else{
   let seed=5
   const rand=()=> (seed=seed*16807%2147483647)/2147483647
-  for(let i=0;i<8;i++){
+  if(kind!=='oak')for(let i=0;i<8;i++){
    ctx.fillStyle='rgba(60,30,10,'+rand()*.1+')'
    ctx.fillRect(i*64,0,64,512)
    ctx.fillStyle='#33221546';ctx.fillRect(i*64,0,1.5,512);ctx.fillRect(i*64,rand()*512,64,1.2)
@@ -51,7 +51,7 @@ function surface(kind){
 export async function makeHome(scene){
  const response=await fetch('./home.bin')
  const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
- const wood=surface('wood'),rug=swatch('maze'),stone=swatch('terrazzo'),wool=swatch('wool')
+ const wood=surface('wood'),oak=surface('oak'),rug=swatch('maze'),stone=swatch('terrazzo'),wool=swatch('wool')
  const wallCanvas=document.createElement('canvas')
  wallCanvas.width=wallCanvas.height=128
  const ctx=wallCanvas.getContext('2d')
@@ -65,12 +65,15 @@ export async function makeHome(scene){
  for(const [key,rgb] of Object.entries(data.colors)){
   const glass=key==='glas'
   const color=new T.Color(...rgb)
+  if(key==='naturel eiken')color.set('#dab279')
+  if(key==='boucle room')color.set('#fff2d6')
+  if(key==='gloeilamp')color.set('#fff0bc')
   if(key.startsWith('gevel'))color.set('#b19680')
   if(key.startsWith('kleed blokken'))color.set('#ffeacf')
   if(key==='hardhouten vlonder')color.set('#ae805e')
-  materials[key]=new T.MeshStandardMaterial({color,vertexColors:key==="bordeaux",roughness:key==='okerrood'?.24:.85,side:T.DoubleSide,
+  materials[key]=new T.MeshStandardMaterial({color,emissive:key==='gloeilamp'?0xffcb71:0,vertexColors:key==="bordeaux",roughness:key==='okerrood'?.24:.85,side:T.DoubleSide,
    transparent:glass,opacity:glass?.13:1,depthWrite:!glass,
-   map:key==="terrazzo"?stone:/tapijt|wol |salie|vlas|regalo roest/.test(key)?wool:key.startsWith("gevel")?facade:/vlonder|pvc|walnoot/.test(key)?wood:key.startsWith('kleed blokken')?rug:null})
+   map:key==='naturel eiken'?oak:key==="terrazzo"?stone:/boucle|tapijt|wol |salie|vlas|regalo roest/.test(key)?wool:key.startsWith("gevel")?facade:/vlonder|pvc|walnoot/.test(key)?wood:key.startsWith('kleed blokken')?rug:null})
  }
  for(const [l,n,key,v,idx] of data.meshes){
   if(n.startsWith('waskast')||n.startsWith('wasmachine '))continue
@@ -94,6 +97,12 @@ export async function makeHome(scene){
   for(let j=0;j<v.length;j+=3){
    pos[j]=v[j]/1000;pos[j+1]=v[j+1]/1000-(l===2?5.83:0);pos[j+2]=v[j+2]/1000
    uv[j/3*2]=pos[j]/2;uv[j/3*2+1]=pos[j+2]/2
+   if(key==='naturel eiken'){
+    uv[j/3*2]=pos[j+2]/1.3;uv[j/3*2+1]=pos[j]/3
+   }else if(key==='boucle room'){
+    uv[j/3*2]=(pos[j]+.49*pos[j+2])/.92
+    uv[j/3*2+1]=(pos[j+1]+.64*pos[j+2])/.92
+   }
   }
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setIndex(idx)
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
@@ -103,8 +112,8 @@ export async function makeHome(scene){
     uv[j/3*2+1]=pos[j+1]/2.9
    }
   }
-  const type=/^(muur|window|door |tv-wand|slaapkamer achterwand|kantoor accentwand|wc verf|wandtegels|lambrisering)/.test(n)?'wall':n.startsWith('plafond')?'ceiling':'other'
-  const feature=fixture(l,n)||(l!==0?'':/^muur (2|3|10|11|30|35)\.0$/.test(n)?'original':n==='plan plafond'?'soffit':n==='plan vloer'?'opening':
+  const type=/^(plan penant|plan bovenstrook|muur|window|door |tv-wand|slaapkamer achterwand|kantoor accentwand|wc verf|wandtegels|lambrisering)/.test(n)?'wall':n.startsWith('plafond')?'ceiling':'other'
+  const feature=fixture(l,n)||(l!==0?'':/^muur (2|3|10|11|30|35)\.0$/.test(n)?'original':n==='plan bovenstrook'?'lintel':n==='plan plafond'?'soffit':n.startsWith('plan ')?'opening':
     /^(ruit|spikkel|pui)/.test(n)?code:'')
   const group=[l,id,key,type,feature].join('/')
   if(!chunks.has(group))chunks.set(group,[])
@@ -154,7 +163,7 @@ export async function makeHome(scene){
   for(const {mesh,feature} of sections){
    mesh.visible=feature==='storage'||feature==='oldBath'?!state.bathUp:
     feature.startsWith('design-')?!state.now[feature.slice(7)]:
-    feature==='soffit'?walk&&!!state.openKitchen:feature==='original'?!state.openKitchen:feature==='opening'?!!state.openKitchen:
+    feature==='lintel'?(walk||cut>=2.30)&&!!state.openKitchen:feature==='soffit'?walk&&!!state.openKitchen:feature==='original'?!state.openKitchen:feature==='opening'?!!state.openKitchen:
     feature.startsWith('pui')?!!state.partition:feature===(state.tile||'ruit')
    if(feature==='pui1'||feature==='pui2')mesh.position.x=(feature==='pui1'?-1:1)*.824*(state.slide||0)/100
   }
@@ -188,7 +197,7 @@ export async function makeHome(scene){
   }
   for(const [id,g] of Object.entries(items)){
    const code=g.userData.code
-   const current=!!state.now[zone(code,g.userData.l)]
+   const current=!!state.now[zone(code,g.userData.l,id)]
    const cfg=current?{}:state.objects[id]||{}
    g.userData.current=current
    g.userData.removedByPlan=state.openKitchen&&(id==='0-hoge'||cfg.from==='0-hoge'&&g.userData.l===0)

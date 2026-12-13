@@ -15,7 +15,7 @@ export function dressWindows(layers){
  const metal=new T.MeshStandardMaterial({color:'#827f76',side:T.DoubleSide})
  const rail=new T.MeshStandardMaterial({color:'#e4ddce'})
  for(const {name,level=0,runs} of windows){
-  const fabric=new T.MeshStandardMaterial({color:({Slaapkamer:'#978572',Hobbykamer:'#99a389',Kantoor:'#b7ab96'})[name]||'#e3d2bc',side:T.DoubleSide,vertexColors:true,roughness:1})
+  const fabric=new T.MeshStandardMaterial({color:'#782237',side:T.DoubleSide,vertexColors:true,roughness:1})
   for(const [x,z,degrees,width,sill] of runs){
    const group=new T.Group()
    layers[level].add(group);group.position.set(x,0,z);group.rotation.y=degrees*Math.PI/180
