@@ -87,6 +87,7 @@ views=[
     ('logeerbed',(4.22,2.03,4.25),(7.06,2.54,3.48),16),
     ('schoenenbank',(2.34,2.33,1.35),(2.97,4.31,.84),19),
     ('schuifpui',(5.47,4.98,1.52),(5.92,8.35,1.30),16),
+    ('keukenwand',(6.56,8.07,1.55),(2.43,8.97,1.22),18),
     ('open-keuken',(6.56,8.07,1.55),(2.43,8.97,1.22),18),
     ('woonkamer',(4.23,6.73,1.36),(6.51,4.28,1.22),15),
     ('ruit',(2.123,7.509,1.42),(.76,9.68,1.03),15),
@@ -106,11 +107,12 @@ for name,pos,target,lens in views:
     for o in bpy.data.objects:
         if o.name.startswith('ruit '): o.hide_render=name=='spikkel'
         if o.name.startswith('spikkel '): o.hide_render=name!='spikkel'
-        if o.name.startswith(('plan ','pui')):
-            o.hide_render=name not in ('schuifpui','open-keuken','eettafel','relax')
+        if o.name.startswith('plan '): o.hide_render=name!='open-keuken'
+        if o.name.startswith('pui'):
+            o.hide_render=name not in ('schuifpui','open-keuken','keukenwand','eettafel','relax')
         if (o.name in {f'muur {i}.0' for i in (2,3,10,11,30,35)}
                 or o.name.startswith('hoge kast') and o.location.y>7):
-            o.hide_render=name in ('schuifpui','open-keuken','eettafel','relax')
+            o.hide_render=name=='open-keuken'
         if o.name.startswith(('dakluik','trap berging','trap overloop')):o.hide_render=True
         if o.name.startswith('zicht'):o.hide_render=name=='terras'
     balcony.hide_render=name!='open-keuken'

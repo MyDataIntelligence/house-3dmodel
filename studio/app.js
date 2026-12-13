@@ -5,12 +5,12 @@ import {palettes,fields,catalog} from './model.js'
 
 const $=s=>document.querySelector(s)
 const rooms=[
- [['Woonkamer',5,4.35,-6.8,6.51,-4.28],['Eethoek',9,3.61,-7.88,5.84,-9.42],['Keuken',1,2.12,-7.53,.76,-9.68],['Slaapkamer',3,4.65,-2.6,7.6,-.6],['Hal',27,2.62,-2.35,2.5,-7],['Badkamer',18,.51,-3.57,1.54,-4.49],['Hobbykamer',25,.6,-1.25,3.15,-.59],['Trap',26,1.8,-3.15,.5,-1.75],['Schuifpui',8,5.47,-4.98,5.92,-8.35],['Keukenopening',14,6.56,-8.07,2.43,-8.97],['Relaxhoek',5,6.92,-7.59,8.41,-8.61]],
+ [['Woonkamer',5,4.35,-6.8,6.51,-4.28],['Eethoek',9,3.61,-7.88,5.84,-9.42],['Keuken',1,2.12,-7.53,.76,-9.68],['Slaapkamer',3,4.65,-2.6,7.6,-.6],['Hal',27,2.62,-2.35,2.5,-7],['Badkamer',18,.51,-3.57,1.54,-4.49],['Hobbykamer',25,.6,-1.25,3.15,-.59],['Trap',26,1.8,-3.15,.5,-1.75],['Schuifpui',8,5.47,-4.98,5.92,-8.35],['Keukenwand',14,6.56,-8.07,2.43,-8.97],['Relaxhoek',5,6.92,-7.59,8.41,-8.61]],
  [['Kantoor',23,4.2,-3.09,6.33,-.81],['Overloop',22,2.42,-1.98,.58,-.91],['Berging',39,2.37,-3.43,1.08,-4.60],['Toilet',22,3.52,-3.42,3.4,-4.8],['Logeerbed',23,4.22,-2.03,7.06,-2.54]],
  [['Dakterras',30,6.00,-3.54,7.93,-1.49],['Uitzicht',29,2.15,-3.9,5.95,-1.3],['Daklichten',28,5.3,-2.2,1,-5]]
 ]
 const modes=['3D-model','Bovenaan','Rondlopen','Volgen'],tabs=['Ruimtes','Stijl','Meubels','Plan']
-const fresh=()=>({layout:4,colors:[...palettes.Statenweg],objects:{},terrace:true,partition:true,openKitchen:true,slide:40,tile:'ruit'})
+const fresh=()=>({layout:5,colors:[...palettes.Statenweg],objects:{},terrace:true,partition:true,openKitchen:false,slide:40,tile:'ruit'})
 let state=fresh(),level=0,mode=0,tab=0,room=0,selected='',timer,history=[],future=[],view
 const mobile=()=>innerWidth<=850
 const collapse=b=>document.body.classList.toggle('collapsed',b)
@@ -100,7 +100,7 @@ function render(){
  const tray=level===0?[0,8,2,6,1,10]:level===1?[0,4,1,2]:[0,1,2]
  const roomPhoto=j=>{
   if(state.current?.[zones[level]?.[j]])return img(rooms[level][j][1])
-  const key=level===0?{0:'woonkamer',1:'eettafel',10:'relax',2:state.tile||'ruit',4:'schoenenbank',6:'hobbykamer',8:'schuifpui',9:'open-keuken'}[j]:level===1?{0:'kantoor',4:'logeerbed'}[j]:j===0&&state.terrace?'terras':null
+  const key=level===0?{0:'woonkamer',1:'eettafel',10:'relax',2:state.tile||'ruit',4:'schoenenbank',6:'hobbykamer',8:'schuifpui',9:scenario(state).openKitchen?'open-keuken':'keukenwand'}[j]:level===1?{0:'kantoor',4:'logeerbed'}[j]:j===0&&state.terrace?'terras':null
   return key?'<img alt="" src="'+designUrl(key)+'">':img(rooms[level][j][1])
  }
  $('#tray').replaceChildren(...tray.map(i=>button(roomPhoto(i)+roomName(i),()=>go(i),mode>=2&&room===i?'active':'')),
@@ -217,12 +217,13 @@ function render(){
 }
 function pick(id){selected=id;tab=2;render();$('article').scrollTop=0;if(!mobile())collapse(false)}
 const designUrl=name=>'./ontwerp/'+name+'.webp'
-const studies=[
+function study(i,reference=false){
+ const open=scenario(state).openKitchen
+ const studies=[
  ['woonkamer','Woonkamer','referentie-wand'],['ruit','Dambord & staand','referentie-ruit'],['spikkel','Terrazzo & vierkant','referentie-spikkel'],
- ['schuifpui','Glazen schuifpui'],['open-keuken','Keukenopening'],['hobbykamer','Hobbykamer'],
+ ['schuifpui','Glazen schuifpui'],open?['open-keuken','Keukenopening']:['keukenwand','Keukenwand'],['hobbykamer','Hobbykamer'],
  ['kantoor','Duobureau'],['logeerbed','Tweepersoonsbed · 140 × 200 cm'],['schoenenbank','Schoenenbank'],['eettafel','Eiken eettafel'],['relax','Relaxhoek'],['terras','Dakterras']
 ]
-function study(i,reference=false){
  const [key,title,ref]=studies[i]
  modal(title+' · '+(reference?'jouw voorbeeld':'ontwerpbeeld'))
  const photo=document.createElement('img');photo.src=designUrl(reference?ref:key);photo.className='large';photo.alt=title
@@ -237,7 +238,8 @@ function study(i,reference=false){
   state.current={...state.current}
   for(const key of [['living'],['kitchen'],['kitchen'],['living','dining'],['kitchen','dining'],['craft'],['office'],['office'],['hall'],['dining'],['dining'],[]][i])state.current[key]=false
   if(i===1||i===2)state.tile=key
-  if(i===3||i===4){state.partition=true;state.openKitchen=true;state.slide=i===3?0:100}
+  if(i===3){state.partition=true;state.slide=0}
+  if(i===4)state.openKitchen=open
   if(i===11){state.terrace=true;state.street=false}
   go([0,2,2,8,9,6,0,4,4,1,10,0][i])
  },'primary'))
@@ -314,8 +316,9 @@ function panel(a){
   a.append(button('Kijk naar de schuifpui',()=>go(8),'field'))
  }
  toggle('Brede keukenopening','openKitchen')
- if(scenario(state).openKitchen)a.append(button('Kijk vanuit de eetkamer',()=>go(9),'field'))
- text('<p>Doorgang van 240 × 230 cm, met aan beide kanten 48 cm muur en een strook erboven. De hoge keukenkasten verdwijnen. Het aanrecht blijft staan. In de tekening staat hier een schacht. Verplaatsing van leidingen en constructieve haalbaarheid zijn niet onderzocht.</p>')
+ a.append(button('Kijk vanuit de eetkamer',()=>go(9),'field'))
+ if(!scenario(state).openKitchen)text('<p>De wand tussen eetkamer en keuken blijft dicht. De hoge keukenkasten blijven staan.</p>')
+ else text('<p>Doorgang van 240 × 230 cm, met aan beide kanten 48 cm muur en een strook erboven. De hoge keukenkasten verdwijnen. Het aanrecht blijft staan. In de tekening staat hier een schacht. Verplaatsing van leidingen en constructieve haalbaarheid zijn niet onderzocht.</p>')
  text('<h3>Keukentegels</h3><div class="palette" id="tiles"></div>')
  for(const [id,title] of [['ruit','Dambord · staand'],['spikkel','Terrazzo · vierkant']]){
   $('#tiles').append(button('<img alt="" src="'+designUrl('referentie-'+id)+'">'+title,()=>{change(()=>{state.current={...state.current,kitchen:false};state.tile=id});go(2)},(state.tile||'ruit')===id?'active':''))
@@ -456,7 +459,7 @@ try{
  if(!state.layout){
   // Apply the new brief to the draft once. Named designs remain untouched.
   remember()
-  state.layout=3;state.openKitchen=true
+  state.layout=3
   for(const key of ['0-regalo','0-salontafel']){
    const cfg=state.objects[key]
    if(cfg)for(const prop of ['x','z','r'])delete cfg[prop]
@@ -464,9 +467,9 @@ try{
  }
  if(!state.tile){
   if(state.colors[1]==='#ab5839')state.colors[1]='#71272f'
-  Object.assign(state,{tile:'ruit',partition:true,openKitchen:true,slide:40})
+  Object.assign(state,{tile:'ruit',partition:true,openKitchen:false,slide:40})
  }
- if(state.layout!==4){
+ if(state.layout<4){
   remember()
   state.layout=4;state.terrace=true
   if(state.colors[2]==='#913f27')state.colors[2]=palettes.Statenweg[2]
@@ -475,6 +478,11 @@ try{
     for(const prop of ['r','x','z'])delete cfg[prop]
    }
   }
+ }
+ if(state.layout<5){
+  remember()
+  state.layout=5
+  state.openKitchen=false
  }
  $('select').onchange=e=>setLevel(e.target.selectedIndex)
  $('#undo').onclick=()=>restore(history,future);$('#redo').onclick=()=>restore(future,history)
