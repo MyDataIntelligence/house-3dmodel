@@ -1,3 +1,4 @@
+import {scenario} from './compare.js'
 import {photoScene} from './materials.js'
 import {software} from './software.js'
 import * as T from 'three'
@@ -68,6 +69,7 @@ export async function viewer(stage,onPick,onMove){
  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.35;shadow.receiveShadow=true;scene.add(shadow)
  const photos=photoScene(scene),home=await makeHome(scene),human=person(),rooftop=buildRoof()
  scene.add(human,rooftop)
+ let fullKitchen=false
  let street=false,stacked=false,level=0,mode=0,cut=1.24,walk=false,dirty=true,drag=null,focus,selection,angle=0,pitch=0,step=0
  const keys={},eye=new V(),ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0)
  const map=document.querySelector('#map'),ctx=map.getContext('2d')
@@ -99,22 +101,24 @@ export async function viewer(stage,onPick,onMove){
  function visit(room){
   focus=room
   const [,img,x,z,tx,tz]=room
-  eye.set(x,1.57,z);angle=Math.atan2(tx-x,z-tz);pitch=-.15
+  eye.set(x,1.57,z);angle=Math.atan2(tx-x,z-tz);pitch=img===18?-.42:img===39?-.28:-.15
   if(mode===3&&level===0&&img===5){eye.set(5.15,1.57,-6.63);angle=.24}
   redraw()
  }
- function apply(state,l,m,room){
+ function apply(input,l,m,room){
+  const state=scenario(input)
   const stack=l===2&&m===0&&!!state.stack
   const showStreet=!!state.street&&l===2&&m===0&&!!gl
   const changed=street!==showStreet||level!==l||mode!==m||!focus||stacked!==stack
   street=showStreet;stacked=stack
   level=l;mode=m;walk=m>=2
+  fullKitchen=l===0&&!!state.openKitchen
   home.apply(state,l,walk,stacked?3:mode===1?.37:cut)
   home.layers[2].visible=l===2&&!!state.terrace
   rooftop.visible=l===2
   photos.views.visible=!!gl&&walk&&l<2&&state.photos!==false
   photos.views.position.y=l===1?-2.25:0
-  photos.art.visible=!!gl&&level===0&&walk
+  photos.art.visible=!!gl&&level===0&&walk&&!state.now.living
   photos.facade.visible=street
   if(photos.views.visible)home.layers[3].visible=false
   for(let i=0;i<2;i++){
@@ -140,11 +144,12 @@ export async function viewer(stage,onPick,onMove){
    ctx.beginPath();for(const [x,z] of p)ctx.lineTo(x/(level===2?1:100),z/(level===2?1:100))
    ctx.closePath();ctx.fill();ctx.stroke()
   }
+  if(fullKitchen)ctx.fillRect(2.78,-10.69,.55,3.33)
   ctx.translate(eye.x,eye.z);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-1,-1.7);ctx.lineTo(1,-1.7);ctx.fillStyle='#25876e66';ctx.fill()
   ctx.beginPath();ctx.arc(0,0,.32,0,Math.PI*2);ctx.fillStyle='#115643';ctx.fill();ctx.restore()
  }
  const inside=(x,z)=>level===2?x>-.32&&x<9.18&&z> -11&&z<-.15&&x-z<18.94:
-  home.plans[level].some(poly=>{
+  (fullKitchen&&x>2.78&&x<3.33&&z< -7.34&&z> -10.70)||home.plans[level].some(poly=>{
    let ok=false
    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
     const [a,b]=poly[i],[c,d]=poly[j]
@@ -164,7 +169,7 @@ export async function viewer(stage,onPick,onMove){
  canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0||drag)return
   const p=pointer(e)
-  const hit=stacked?null:ray.intersectObjects(Object.values(home.items).filter(g=>g.visible&&g.userData.l===level&&g.parent.visible),true)[0]?.object.parent
+  const hit=stacked?null:ray.intersectObjects(Object.values(home.items).filter(g=>g.visible&&!g.userData.current&&g.userData.l===level&&g.parent.visible),true)[0]?.object.parent
   if(!walk&&!hit)return
   controls.enabled=false;canvas.setPointerCapture(e.pointerId)
   drag={x:e.clientX,y:e.clientY,p,hit,id:e.pointerId,angle,pitch}

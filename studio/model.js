@@ -1,3 +1,7 @@
+import {bathroom} from './bathroom.js'
+import {zone,fixture} from './compare.js'
+import {laundry} from './laundry.js'
+import {dressWindows} from './windows.js'
 import {swatch} from './materials.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -6,7 +10,7 @@ export const catalog = {
  regalo:'Hoekbank Regalo',salontafel:'Druppeltafel',vloerkleed:'Vloerkleed',eettafel:'Eettafel',domaso:'Stoel Domaso',
  'tv-meubel':'TV-meubel',leesfauteuil:'Leesfauteuil',paradijsvogel:'Strelitzia',boekenkast:'Boekenkast',plant:'Plant',
  leeslamp:'Leeslamp',vloerlamp:'Vloerlamp',bed:'Tweepersoonsbed',kledingkast:'Kledingkast',schoenenbank:'Schoenenbank',garenkast:'Garenkast',haaktafel:'Haaktafel',haakstoel:'Haakstoel',haakkruk:'Krukje',haakmand:'Haakmand',werkstoel1:'Bureaustoel links',werkstoel2:'Bureaustoel rechts',logeerbed:'Logeerbed',hoge:'Keukenkasten',
- bureau:'Duobureau',fauteuil:'Fauteuil',waskast:'Waskast',loungebank:'Loungebank',tuintafel:'Tuintafel',
+ bureau:'Duobureau',fauteuil:'Fauteuil',waskast:'Wasmachine + droger',loungebank:'Loungebank',tuintafel:'Tuintafel',
  tuinstoel:'Tuinstoel',loungetafel:'Loungetafel',parasol:'Parasol',bbq:'Barbecue',kaptafel:'Kaptafel',krukje:'Krukje'
 }
 export const palettes={
@@ -69,6 +73,7 @@ export async function makeHome(scene){
    map:key==="terrazzo"?stone:/tapijt|wol |salie|vlas|regalo roest/.test(key)?wool:key.startsWith("gevel")?facade:/vlonder|pvc|walnoot/.test(key)?wood:key.startsWith('kleed blokken')?rug:null})
  }
  for(const [l,n,key,v,idx] of data.meshes){
+  if(n.startsWith('waskast')||n.startsWith('wasmachine '))continue
   if(/^(hoofddak|dak\b|buurwoning|door \d+ (deurblad|greep|glas))/.test(n))continue
   // The lower flight continues below the apartment. Show only its stairwell.
   if(n.startsWith('trapopgang')&&Math.min(...v.filter((_,k)=>k%3===2))< -3230)continue
@@ -99,8 +104,8 @@ export async function makeHome(scene){
    }
   }
   const type=/^(muur|window|door |tv-wand|slaapkamer achterwand|kantoor accentwand|wc verf|wandtegels|lambrisering)/.test(n)?'wall':n.startsWith('plafond')?'ceiling':'other'
-  const feature=l!==0?'':n==='muur 30.0'?'original':n.startsWith('plan ')?'opening':
-    /^(ruit|spikkel|pui)/.test(n)?code:''
+  const feature=fixture(l,n)||(l!==0?'':/^muur (2|3|10|11|30|35)\.0$/.test(n)?'original':n==='plan plafond'?'soffit':n==='plan vloer'?'opening':
+    /^(ruit|spikkel|pui)/.test(n)?code:'')
   const group=[l,id,key,type,feature].join('/')
   if(!chunks.has(group))chunks.set(group,[])
   const flat=geo.toNonIndexed();flat.computeVertexNormals()
@@ -119,12 +124,13 @@ export async function makeHome(scene){
   mesh.receiveShadow=true
   if(feature){
    sections.push({mesh,feature})
-   if(feature==='opening'||feature.startsWith('pui')&&key==='glas')obstacles.push(mesh)
+   if(feature.startsWith('pui')&&key==='glas')obstacles.push(mesh)
   }
   if(type==='ceiling')ceilings.push(mesh)
   if(type==='wall'){walls.push(mesh);if(key==='muur'||key==='bordeaux'||key==='donkergroen')obstacles.push(mesh)}
   ;(items[id]||layers[l]).add(mesh)
  }
+ const stack=laundry();items[stack.name]=stack;layers[1].add(stack)
  for(const g of Object.values(items)){
   const bounds=new T.Box3().setFromObject(g)
   const p=bounds.getCenter(new T.Vector3());p.y=0
@@ -134,14 +140,21 @@ export async function makeHome(scene){
  }
  const art=new T.Mesh(new T.PlaneGeometry(1.48,1),new T.MeshBasicMaterial({side:T.DoubleSide}))
  art.position.set(8.15,1.94,-7.10);layers[0].add(art)
+ const newBath=bathroom(layers[1])
+ const shades=dressWindows(layers)
  let artUrl
  function apply(state,level,walk,cut){
+  newBath.visible=state.bathUp
+  shades(state,walk,cut)
   layers.forEach((g,i)=>g.visible=i===level||i===3&&walk)
   layers[3].position.y=-[0,2.77,5.83][level]
   ceilings.forEach(o=>o.visible=walk)
   paint.forEach((k,i)=>materials[k].color.set(state.colors[i]))
+  if(state.now.living)materials.bordeaux.color.set('#ede9df')
   for(const {mesh,feature} of sections){
-   mesh.visible=feature==='original'?!state.openKitchen:feature==='opening'?!!state.openKitchen:
+   mesh.visible=feature==='storage'||feature==='oldBath'?!state.bathUp:
+    feature.startsWith('design-')?!state.now[feature.slice(7)]:
+    feature==='soffit'?walk&&!!state.openKitchen:feature==='original'?!state.openKitchen:feature==='opening'?!!state.openKitchen:
     feature.startsWith('pui')?!!state.partition:feature===(state.tile||'ruit')
    if(feature==='pui1'||feature==='pui2')mesh.position.x=(feature==='pui1'?-1:1)*.824*(state.slide||0)/100
   }
@@ -174,8 +187,12 @@ export async function makeHome(scene){
    pos.needsUpdate=true
   }
   for(const [id,g] of Object.entries(items)){
-   const cfg=state.objects[id]||{}
-   g.visible=!cfg.hidden
+   const code=g.userData.code
+   const current=!!state.now[zone(code,g.userData.l)]
+   const cfg=current?{}:state.objects[id]||{}
+   g.userData.current=current
+   g.userData.removedByPlan=state.openKitchen&&(id==='0-hoge'||cfg.from==='0-hoge'&&g.userData.l===0)
+   g.visible=!cfg.hidden&&!g.userData.removedByPlan&&(!current||(!g.userData.added&&['hoge','waskast'].includes(code)))
    for(const mesh of g.children){
     if(cfg.tint){
      if(!mesh.userData.baseMaterial){mesh.userData.baseMaterial=mesh.material;mesh.material=mesh.material.clone()}

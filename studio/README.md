@@ -47,7 +47,7 @@ python tools/roof.py
 
 ## Plan en sfeerbeelden
 
-Onder **Plan** zijn de glazen pui en keukendoorgang afzonderlijk te bedienen. De twee middelste delen schuiven achter de buitenste. De voorgestelde opening van 107 × 227 cm is een ruimtelijke studie. Draagconstructie en installaties zijn onbekend. Kies ook de tegelcombinatie en het tapijt. **Meubels** toont de hoogte van het complete geselecteerde object inclusief eventuele accessoires. Het aanpassen van de hoogte schaalt de hele groep verticaal.
+Onder **Plan** zijn de glazen pui en keukendoorgang afzonderlijk te bedienen. De twee middelste delen schuiven achter de buitenste. De gehele keukenwand tot de gevel verdwijnt in het open ontwerp, inclusief de ingetekende schacht en de hoge keukenkasten aan die zijde. Dit veronderstelt dat de schacht kan worden verplaatst. De haalbaarheid is onbekend. De losse boekenkast beneden is uit beide varianten gehaald. De hoekbank staat tegen de vakkenwand met de chaise langs de ramen. Boven ligt een logeermatras van 140 × 200 cm met twee kussens. Kies ook de tegelcombinatie en het tapijt. **Meubels** toont de hoogte van het complete geselecteerde object inclusief eventuele accessoires. Het aanpassen van de hoogte schaalt de hele groep verticaal.
 
 **Sfeerbeelden** toont vaste opnames van de voorgestelde inrichting. De drie referenties komen van de bewoners. De webweergave gebruikt fotodelen uit verkoopbeelden 02, 17 en 21 als gevel en doorkijk. Die zijn indicatief en hebben geen volledige parallax. De airco's in woonkamer, slaapkamer en kantoor zijn op zicht geplaatst.
 
@@ -57,3 +57,13 @@ De negen vaste opnames zijn opnieuw te maken met onderstaande opdrachten na de m
 ROOM_SAMPLES=18 ROOM_WIDTH=1216 blender -b /tmp/statenweg-web/statenweg-115a.blend -P tools/room_views.py
 python tools/room_finish.py
 ```
+
+Onder **Ruimtes → Gordijnen en rolluiken** kies je de kamer en het percentage dicht per type. De raamstanden worden per ontwerp opgeslagen. De drie raamvlakken van de eetkamer bewegen samen. De keuken heeft alleen een rolluik. In de hobbykamer is de kleine glasopening als uitgangspunt genomen. Railmaten, stoffen en verdeling van de buitenrolluiken zijn ontwerpkeuzes. De vaste sfeerbeelden veranderen niet mee.
+
+Op de vierde verdieping toont **Overloop** de wasmachine onder de droger naast het kleine raam. De webapp vervangt de oude kast bij het laden. Het model gebruikt twee apparaten van 60 × 85 cm met een tussenstuk van 4 cm. De werkelijke maten en stapeling zijn nog niet ingemeten.
+
+## Nu / Plan vergelijken
+
+In 3D-model en Bovenaan kies je de hele woning. In Rondlopen en Volgen kies je de geselecteerde kamer. Bij vrij lopen blijft de kamerknop leidend. De keukenwand hoort bij Keuken, de glazen pui bij Woonkamer. De overloop met wasmachine en droger blijft op dezelfde plek. Nu laat de bestaande bouwkundige indeling zien zonder de losse ontwerpmeubels. De oorspronkelijke meubels en kleuren staan op de verkoopfoto’s. De vergelijking bewaart dezelfde camera en verandert geen meubelmaten of posities.
+
+De badkamer en berging wisselen samen. Onder Plan kun je de badkamer ook los van de rest van het ontwerp terugzetten. De studie toont een douche, wastafel en handdoekenrek in de huidige berging naast de afzonderlijke wc. De ruimte beneden is vrijgelaten. De haalbaarheid van afvoer, ventilatie, waterdichting en draagconstructie is niet onderzocht.

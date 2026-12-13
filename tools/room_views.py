@@ -65,13 +65,14 @@ views=[
     ('logeerbed',(4.19,1.60,4.14),(6.65,2.44,3.77),16),
     ('schoenenbank',(2.34,2.33,1.35),(2.97,4.31,.84),19),
     ('schuifpui',(4.49,4.34,1.57),(5.63,8.35,1.26),16),
-    ('open-keuken',(6.63,8.0,1.55),(3.07,8.18,1.28),16),
+    ('open-keuken',(6.56,8.07,1.55),(2.43,8.97,1.22),18),
     ('woonkamer',(4.23,6.73,1.36),(6.51,4.28,1.22),15),
     ('ruit',(2.123,7.509,1.42),(.76,9.68,1.03),15),
     ('spikkel',(2.123,7.509,1.42),(.76,9.68,1.03),15)
 ]
 vista(17,[(-12,23,-9),(22,23,-9),(22,23,13),(-12,23,13)],[(0,.02),(.81,.02),(.81,.97),(0,.97)])
 vista(21,[(22,23,-12),(22,-13,-12),(22,-13,13),(22,23,13)],[(.20,.01),(.99,.01),(.99,.79),(.20,.79)])
+balcony=vista(17,[(-8,12,-2),(3,12,-2),(3,12,5),(-8,12,5)],[(0,.02),(.81,.02),(.81,.97),(0,.97)])
 cam=bpy.data.cameras.new("Interieur")
 cam.clip_start=.025
 obj=bpy.data.objects.new("Camera",cam)
@@ -85,8 +86,10 @@ for name,pos,target,lens in views:
         if o.name.startswith('spikkel '): o.hide_render=name!='spikkel'
         if o.name.startswith(('plan ','pui')):
             o.hide_render=name not in ('schuifpui','open-keuken')
-        if o.name=='muur 30.0':
+        if (o.name in {f'muur {i}.0' for i in (2,3,10,11,30,35)}
+                or o.name.startswith('hoge kast') and o.location.y>7):
             o.hide_render=name in ('schuifpui','open-keuken')
+    balcony.hide_render=name!='open-keuken'
     obj.location=pos
     obj.rotation_euler=(Vector(target)-Vector(pos)).to_track_quat('-Z','Y').to_euler()
     cam.lens=lens

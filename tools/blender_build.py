@@ -1046,15 +1046,16 @@ def furnishing(M, c, upper):
     for k in range(9):
         cube("bureau boek",4.8+.047*k,.29,1.635,.044,.18,.19+.024*(k%4),wool[k%7])
     plant("bureau groen",Vector((7.22,.28,base+1.635)),M,coll,.40)
-    # A real mattress, 2.00 x .90 m. Keep both the entry and balcony side open.
-    cube("logeerbed ombouw",6.14,2.948,.041,2.09,.98,.30,oak,.022)
-    cube("logeerbed matras",6.14,2.948,.341,2,.9,.16,M["linnen"],.047)
-    cube("logeerbed dekbed",6.28,2.948,.49,1.76,.923,.092,flax,.043)
-    cube("logeerbed hoofdbord",5.109,2.948,0,.07,.98,.92,sage,.027)
-    cube("logeerbed kussen",5.39,2.948,.51,.46,.74,.15,M["linnen"],.069)
-    cube("logeerbed plaid",6.84,2.948,.58,.412,.95,.025,wool[0],.011)
+    # Double guest bed. Keep entrance and balcony sides clear.
+    cube("logeerbed ombouw",6.14,2.699,.041,2.09,1.48,.30,oak,.022)
+    cube("logeerbed matras",6.14,2.699,.341,2,1.40,.16,M["linnen"],.047)
+    cube("logeerbed dekbed",6.28,2.699,.49,1.76,1.43,.092,flax,.043)
+    cube("logeerbed hoofdbord",5.109,2.699,0,.07,1.48,.92,sage,.027)
+    for y in [2.351,3.047]:
+        cube("logeerbed kussen",5.39,y,.51,.46,.635,.15,M["linnen"],.069)
+    cube("logeerbed plaid",6.84,2.699,.58,.412,1.45,.025,wool[0],.011)
     for i in range(6):
-        cube("logeerbed streep",6.693+i*.055,2.948,.606,.012,.94,.003,flax)
+        cube("logeerbed streep",6.693+i*.055,2.699,.606,.012,1.44,.003,flax)
     for i in range(3):
         frame("kunst logeerbed",Vector((5.52+i*.62,3.445,base+1.17)),math.pi,.49,.69,wool[[0,2,1][i]],M,coll)
     plant("plant logeerkamer",Vector((8.08,.46,base)),M,coll,1.16)
@@ -1125,11 +1126,9 @@ def remodel(M, coll, coll4):
             block(name+'greep',x+(.33 if j==1 else -.33),y-.047,.92,.019,.04,.33,frame_m)
     block("pui rail",5.624,7.19,2.479,3.30,.117,.06,frame_m)
     block("pui bovenlicht",5.624,7.19,2.539,3.30,.117,.111,M['muur'])
-    # Alternative to wall 30.0. No cabinet or appliance in the opening.
-    for y,d in [(7.33,.18),(8.57,.16)]:
-        block('plan dagkant',3.165,y,0,.10,d,2.65,M['muur'])
-    block('plan latei',3.165,7.955,2.27,.10,1.07,.38,M['muur'])
-    block('plan drempel',3.165,7.955,-.01,.102,1.07,.018,M['eiken'])
+    # Continuous oak infill over the former partition and shaft.
+    block('plan vloer',3.037,9.020,-.016,.375,3.36,.017,M['eiken'])
+    block('plan plafond',3.037,9.020,2.589,.375,3.36,.055,M['plafond'])
     for o in coll.objects:
         if o.name.startswith(('pui','plan ')):
             o.hide_render=True
@@ -1176,20 +1175,19 @@ def stage(M, coll, coll4):
     # ---------------- woonkamer, achterste deel: TV-hoek
     remodel(M,coll,coll4)
     tv_meubel(Vector((*P(817, -690), z)), math.pi, M, coll,w=1.67,d=.36)
-    regalo(Vector((*P(753, -410), z)), 0, M, coll)
+    regalo(Vector((*P(753, -400), z)), 0, M, coll, chaise_left=False)
     slab("vloerkleed", [P(573,-658),P(892,-658),P(892,-451),P(573,-451)],.001,.012,M["kleed blok"],coll)
     pebble_table("salontafel",Vector((*P(701,-574),.012)),0,M,coll,1,.7)
     plant("salontafel groen",Vector((*P(705,-570),.432)),M,coll,.32)
     floor_lamp("vloerlamp bank",Vector((*P(587,-477),z)),M,coll)
     for x,mat in [(6.60,M["olijf"]),(8.41,M["linnen"])]:
-        rounded("regalo sierkussen",(x,4.456,.441),(.414,.155,.35),0,mat,coll,.065)
+        rounded("regalo sierkussen",(x,4.356,.441),(.414,.155,.35),0,mat,coll,.065)
     # Eethoek aan de keukenzijde.
     table("eettafel", Vector((*P(585, -935), z)), 0, M, coll, 2.0, 0.95, 0.75, wood="walnoot")
     for k, dx in enumerate((-62, 0, 62)):
         domaso(f"domaso {k}", Vector((*P(585 + dx, -1010), z)), math.pi, M, coll)
         domaso(f"domaso {k + 3}", Vector((*P(585 + dx, -860), z)), 0, M, coll)
     pendant("hanglamp eettafel", P(585, -935), ceil3, M, coll)
-    shelves("boekenkast", Vector((*P(339, -1022), z)), -math.pi / 2, 1.3, M, coll, h=1.9)
     plant("plant hoek", Vector((*P(790, -1000), z)), M, coll, 1.2)
     armchair("leesfauteuil", Vector((*P(845, -790), z)), math.radians(45), M["leer"], M, coll)
     floor_lamp("leeslamp", Vector((*P(890, -755), z)), M, coll, 1.45)

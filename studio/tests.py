@@ -14,6 +14,15 @@ assert not any(mesh[1].startswith(('trap berging','trap overloop','dakluik')) fo
 assert len(list((root / 'media').glob('*.webp'))) == 44
 assert (root / 'dak.jpg').stat().st_size > 10000
 
+mattress=next(v for l,n,k,v,i in data['meshes'] if n=='logeerbed matras')
+assert [max(mattress[j::3])-min(mattress[j::3]) for j in (0,2)]==[2000,1400]
+assert sum(n.startswith('logeerbed kussen') for l,n,*_ in data['meshes'])==2
+assert {n for l,n,*_ in data['meshes'] if n.startswith('plan ')}=={'plan vloer','plan plafond'}
+assert not any(l==0 and n.startswith('boekenkast') for l,n,*_ in data['meshes'])
+chaise=next(v for l,n,k,v,i in data['meshes'] if n=='regalo onderbak chaise')
+assert min(chaise[::3])>max(max(v[::3]) for l,n,k,v,i in data['meshes'] if n.startswith('salontafel'))
+assert max(chaise[::3])==8880
+
 def serve(route):
     path = urlparse(route.request.url).path.strip('/') or 'index.html'
     target = (root / path).resolve()
@@ -33,13 +42,55 @@ with sync_playwright() as pw:
     page.goto('https://studio.test/')
     page.wait_for_selector('#modes button')
     def snap(name):
-        if folder := os.getenv('SNAPSHOTS'):
+        if (folder := os.getenv('SNAPSHOTS')) and (not os.getenv('ONLY_SNAP') or name in os.environ['ONLY_SNAP'].split()):
             page.wait_for_timeout(600)
             page.screenshot(path=str(Path(folder)/(name+'.jpg')),quality=86)
     def click(text):
         page.get_by_role('button',name=text,exact=True).first.click()
     def state():
         return page.evaluate("JSON.parse(localStorage['sw115.draft'])")
+    def compare(value):
+        page.get_by_role('radio',name=value,exact=True).click()
+    compare('Nu')
+    snap('verkoop')
+    compare('Plan')
+    click('Plan')
+    click('Bekijk boven')
+    snap('badboven')
+    compare('Nu')
+    snap('oudeberging')
+    assert state()['current']['bath']
+    page.locator('article').get_by_role('button',name='Bekijk beneden').click()
+    snap('badbeneden')
+    compare('Plan')
+    snap('leeg')
+    assert not state()['current']['bath']
+    page.locator('article').get_by_role('button',name='Bekijk boven').click()
+    page.select_option('#level select',index=0)
+    page.locator('article .item').first.click()
+    compare('Nu')
+    assert state()['current']['living'] and not state()['current']['bath']
+    compare('Plan')
+    click('3D-model')
+    click('Gordijnen en rolluiken')
+    page.get_by_label('Gordijnen dicht').fill('42')
+    snap('half')
+    page.get_by_role('button',name='Sluiten',exact=True).last.click()
+    page.wait_for_function("JSON.parse(localStorage['sw115.draft']).shades.Woonkamer.blind===100")
+    snap('dicht')
+    for title in ['Eetkamer','Hobbykamer','Keuken','Kantoor','Slaapkamer']:
+        page.locator('#windowRooms').get_by_text(title,exact=True).click()
+        page.get_by_label('Rolluiken dicht').fill('51')
+        if title!='Keuken':
+            page.get_by_label('Gordijnen dicht').fill('28')
+        snap('raam'+title)
+    page.reload()
+    page.wait_for_selector('#modes button')
+    assert state()['shades']['Woonkamer']==dict(curtain=42,blind=100)
+    assert state()['shades']['Kantoor']==dict(curtain=28,blind=51)
+    page.evaluate("localStorage.removeItem('sw115.draft')")
+    page.reload()
+    page.wait_for_selector('#modes button')
     click('Plan')
     assert page.get_by_label('Glazen schuifpui').is_checked()
     click('Kijk naar de schuifpui')
@@ -53,6 +104,15 @@ with sync_playwright() as pw:
     click('Keuken openen')
     click('Kijk vanuit de eetkamer')
     snap('opendoor')
+    click('Keuken sluiten')
+    snap('dichtewand')
+    click('Keuken openen')
+    assert state()['openKitchen']
+    click('Bovenaan')
+    snap('openboven')
+    click('Meubels')
+    assert not page.locator('article .item').filter(has_text='Keukenkasten').count()
+    click('Plan')
     click('Terrazzo · vierkant')
     snap('keukenB')
     assert state()['tile']=='spikkel'
@@ -68,6 +128,14 @@ with sync_playwright() as pw:
     page.select_option('#level select',index=1)
     page.locator('article .item').first.click()
     snap('office')
+    page.locator('#tray button').nth(1).click()
+    snap('tweepersoons')
+    page.locator('#tray button').nth(2).click()
+    snap('wasplek')
+    click('Meubels')
+    page.locator('article .item').filter(has_text='Wasmachine + droger').first.click()
+    assert page.get_by_label('Hoogte in cm').input_value()=='174'
+    click('Ruimtes')
     page.select_option('#level select',index=0)
     page.locator('#tray button').nth(3).click()
     snap('haken')
@@ -147,6 +215,13 @@ with sync_playwright() as pw:
     page.click('article .item')
     assert page.is_visible('#pad')
     snap('mobielwalk')
+    compare('Nu')
+    assert state()['current']['living']
+    compare('Plan')
+    click('Ramen')
+    page.get_by_label('Rolluiken dicht').fill('61')
+    snap('mobielraam')
+    assert state()['shades']['Woonkamer']['blind']==61
     assert not errors,errors
     browser.close()
     print('Desktop, mobile layout, gallery, design, storage and roof checks passed.')

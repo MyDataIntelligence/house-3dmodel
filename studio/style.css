@@ -61,3 +61,20 @@ input[type=number]{border:1px solid var(--line);width:88px}
 #status{bottom:184px}
 @media(max-width:850px){#quick{bottom:168px;font-size:11px;max-width:96%;overflow:auto}#quick button{padding:7px}.walk #quick{top:175px;bottom:auto}#level{max-width:48%}.large{height:46dvh}}
 @media(min-width:1131px){body:not(.walk) #quick{top:92px;bottom:auto;left:auto;right:20px;transform:none}}
+@media(max-width:850px){
+ body.window-mode:not(.collapsed){flex-direction:column}
+ .window-mode aside{position:relative;width:100%;max-width:none;height:43dvh;box-shadow:0 -4px 18px #0001}
+ .window-mode aside section{padding:3px 14px}
+ .window-mode aside h1{font-size:16px}
+ .window-mode #tabs,.window-mode footer,.window-mode article h3:first-child,
+ .window-mode:not(.collapsed) :is(#tray,#map,#pad,#tools,#quick,#level,#modes,#status){display:none}
+ .window-mode article{padding:0 12px 12px}
+ .window-mode #windowRooms{display:flex;overflow:auto;gap:4px}
+ .window-mode article h3{margin:8px 0 0}
+ .window-mode article label{margin:5px 0}
+}
+#compare{position:absolute;top:94px;left:174px;background:var(--paper);border-radius:24px;box-shadow:var(--shadow);padding:4px}
+#compare span{font-size:12px;padding:0 10px}
+#compare button{border-radius:20px;padding:6px 12px}
+@media(min-width:851px) and (max-width:1130px){#compare{left:16px;top:134px}}
+@media(max-width:850px){#compare{top:125px;right:12px;left:auto}#compare span{display:none}.window-mode:not(.collapsed) #compare{display:none}}

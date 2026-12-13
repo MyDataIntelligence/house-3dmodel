@@ -41,7 +41,7 @@ export function software(){
    if(!p||!ns||p.count>90000)return
    matrix.multiplyMatrices(projection,mesh.matrixWorld);normal.getNormalMatrix(mesh.matrixWorld)
    const m=matrix.elements,c=mesh.material.color.clone().convertLinearToSRGB()
-   const count=idx?idx.count:p.count
+   const count=Math.min(geo.drawRange.count,idx?idx.count:p.count)
    for(let j=0;j<count;j+=3){
     const verts=[]
     for(let k=0;k<3;k++){
