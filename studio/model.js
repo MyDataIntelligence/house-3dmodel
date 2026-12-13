@@ -75,9 +75,10 @@ export async function makeHome(scene){
    transparent:glass,opacity:glass?.13:1,depthWrite:!glass,
    map:key==='naturel eiken'?oak:key==="terrazzo"?stone:/boucle|tapijt|wol |salie|vlas|regalo roest/.test(key)?wool:key.startsWith("gevel")?facade:/vlonder|pvc|walnoot/.test(key)?wood:key.startsWith('kleed blokken')?rug:null})
  }
- for(const [l,n,key,v,idx] of data.meshes){
+ for(const [l,n,sourceKey,v,idx] of data.meshes){
+  const key=l===1&&/^bureau (werkblad|wandplank)/.test(n)&&materials['naturel eiken']?'naturel eiken':sourceKey
   if(n.startsWith('waskast')||n.startsWith('wasmachine '))continue
-  if(/^(hoofddak|dak\b|buurwoning|door \d+ (deurblad|greep|glas))/.test(n))continue
+  if(/^(hoofddak|dak\b|buurwoning)/.test(n))continue
   // The lower flight continues below the apartment. Show only its stairwell.
   if(n.startsWith('trapopgang')&&Math.min(...v.filter((_,k)=>k%3===2))< -3230)continue
   let code=n.split(' ')[0].split('.')[0]
@@ -96,6 +97,10 @@ export async function makeHome(scene){
   const pos=new Float32Array(v.length),uv=new Float32Array(v.length/3*2)
   for(let j=0;j<v.length;j+=3){
    pos[j]=v[j]/1000;pos[j+1]=v[j+1]/1000-(l===2?5.83:0);pos[j+2]=v[j+2]/1000
+   // Rotate and shorten the desk arrangement to fit between the north wall and office doorway.
+   if(l===1&&/^(bureau |werkstoel[12])/.test(n)){
+    const x=pos[j],z=pos[j+2];pos[j]=4.39-(z+.555);pos[j+2]=-1.22+(x-5.59)*.66
+   }
    uv[j/3*2]=pos[j]/2;uv[j/3*2+1]=pos[j+2]/2
    if(key==='naturel eiken'){
     uv[j/3*2]=pos[j+2]/1.3;uv[j/3*2+1]=pos[j]/3
@@ -139,6 +144,25 @@ export async function makeHome(scene){
   if(type==='wall'){walls.push(mesh);if(key==='muur'||key==='bordeaux'||key==='donkergroen')obstacles.push(mesh)}
   ;(items[id]||layers[l]).add(mesh)
  }
+ // Office finishes and console gaming, separate from the architectural shell.
+ const office=new T.Group();layers[1].add(office)
+ const mat=(color,emissive=0)=>new T.MeshStandardMaterial({color,emissive,roughness:.65})
+ const oakSlat=mat('#b28a5d'),felt=mat('#292e28'),green=mat('#354638'),dark=mat('#222426'),white=mat('#eeeae2'),screen=mat('#172747'),amber=mat('#ffd29a',0xffa64a)
+ function officeBox(m,x,y,z,w,h,d){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;o.userData.baseY=y;o.userData.wallFinish=m===green||m===felt||(m===oakSlat&&h>2);office.add(o);return o}
+ // Left wall stops before the existing 90 cm doorway (z=-2.34).
+ officeBox(green,4.004,1.305,-1.23,.018,2.61,2.16)
+ officeBox(felt,4.022,1.305,-1.22,.025,2.61,2.04)
+ for(let i=0;i<34;i++)officeBox(oakSlat,4.045,1.305,-.23-i*.06,.035,2.61,.035)
+ officeBox(amber,4.07,1.53,-1.22,.012,.014,1.99)
+ // The blank north wall faces the double bed; avoid the balcony glazing on the east wall.
+ officeBox(green,6.65,1.305,-.151,3.54,2.61,.012)
+ officeBox(oakSlat,7.06,.31,-.34,1.45,.42,.34)
+ officeBox(dark,7.06,1.35,-.19,1.23,.72,.045)
+ officeBox(screen,7.06,1.35,-.219,1.19,.67,.012)
+ officeBox(white,7.55,.68,-.34,.105,.32,.24)
+ officeBox(dark,7.55,.68,-.465,.035,.28,.014)
+ officeBox(white,6.83,.545,-.35,.17,.045,.10)
+ officeBox(dark,6.83,.57,-.35,.09,.014,.06)
  const stack=laundry();items[stack.name]=stack;layers[1].add(stack)
  for(const g of Object.values(items)){
   const bounds=new T.Box3().setFromObject(g)
@@ -154,6 +178,8 @@ export async function makeHome(scene){
  let artUrl
  function apply(state,level,walk,cut){
   newBath.visible=state.bathUp
+  office.visible=!state.now.office
+  for(const o of office.children){if(!o.userData.wallFinish)continue;const h=o.geometry.parameters.height;const bottom=o.userData.baseY-h/2;const visibleHeight=walk?h:Math.max(0,Math.min(h,cut-bottom));o.scale.y=visibleHeight/h;o.position.y=bottom+visibleHeight/2;o.visible=visibleHeight>0}
   shades(state,walk,cut)
   layers.forEach((g,i)=>g.visible=i===level||i===3&&walk)
   layers[3].position.y=-[0,2.77,5.83][level]
