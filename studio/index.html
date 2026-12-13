@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Statenweg 115-A · Woonstudio</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<main>
+<div id="stage"></div>
+<header><button id="address" title="Foto’s en plattegronden"><svg viewBox="0 0 34 36" width="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 32V13L17 3l14 10v19H3Zm7 0V16l7-5 7 5v16m-7 0V19"/></svg><span>Statenweg 115-A<small>Blijdorp · Rotterdam</small></span></button>
+<nav id="modes"></nav>
+<button id="edit">Inrichten</button></header>
+<div id="tools"><button id="plus" title="Inzoomen">+</button><button id="minus" title="Uitzoomen">−</button><button id="home" title="Herstel camera">⌂</button><button id="cut" title="Muurhoogte wisselen">◫</button><button id="snap" title="Beeld opslaan">▣</button></div>
+<div id="level"><select aria-label="Verdieping"><option>3e verdieping</option><option>4e verdieping</option><option>Dak en terras</option></select></div>
+<div id="tray"></div>
+<canvas id="map" width="240" height="270" title="Klik om te verplaatsen"></canvas>
+<div id="pad"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
+<div id="status">Woning laden…</div>
+</main>
+<aside><section><div class="row"><h1>Inrichten</h1><button id="undo" title="Ongedaan maken">↶</button><button id="redo" title="Opnieuw">↷</button><button id="close" title="Paneel sluiten">×</button></div>
+<nav id="tabs"></nav></section><article></article>
+<footer><button id="save">Ontwerp bewaren</button><button id="files" title="Bewaarde ontwerpen">☰</button></footer></aside>
+<dialog><div class="row"><h2></h2><button id="exit">×</button></div><div id="body"></div></dialog>
+<script type="module" src="./app.js"></script></body></html>
