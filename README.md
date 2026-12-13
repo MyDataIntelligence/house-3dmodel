@@ -1,6 +1,6 @@
 # Statenweg 115A, Rotterdam
 
-Het appartement (derde en vierde verdieping) als 3D-model, op de exacte maten van de Funda-plattegrond,
+Het appartement (derde en vierde verdieping) als 3D-model, op basis van de maten van de Funda-plattegrond,
 in de echte buurt en met onze eigen meubels.
 
 ## Interactieve woning
@@ -29,7 +29,11 @@ In [Woonstudio](https://woonstudio-blijdorp-84a7.ferronhooi.chatgpt.site) ([hand
 - **Meubels**: Hoekbank Regalo rechts roest en eetkamerstoel Domaso (Kwantum, op hun maten), en ons walnoten
   TV-meubel en onze salontafel (nagemaakt van foto's).
 
-## Inrichting in het model
+## Actuele webinrichting
+
+In de webapp is de bordeauxrode vakkenwand met vier deuren behouden. In **Plan** vergelijk je twee tegelcombinaties, een glazen schuifpui en een optionele doorgang naar de keuken. De kleine kamer is een hobbykamer met haaktafel en garenkast. De hal heeft een schoenenbank. Boven staan twee werkplekken aan een gedeeld bureau en een logeerbed op tapijt. De actuele sfeerbeelden staan in `studio/public/ontwerp/`.
+
+## Eerdere inrichting in de oorspronkelijke renders
 
 **Derde verdieping**
 - Woonkamer, achterste deel: de lage kast met vier deurtjes is weg en vervangen door een terracotta wand met het

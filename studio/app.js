@@ -3,12 +3,12 @@ import {palettes,fields,catalog} from './model.js'
 
 const $=s=>document.querySelector(s)
 const rooms=[
- [['Woonkamer',5,5.05,-4.65,7.8,-7.2],['Eethoek',9,7.8,-8.2,3.2,-9.2],['Keuken',1,2.4,-7.75,.6,-10.4],['Slaapkamer',3,4.65,-2.6,7.6,-.6],['Hal',27,2.62,-2.35,2.5,-7],['Badkamer',18,1.8,-3.85,.3,-4.4],['Inloopkast',25,4.05,-.55,.2,-1.25],['Trap',26,1.8,-3.15,.5,-1.75]],
- [['Kantoor',23,4.4,-2.5,8.3,-.8],['Overloop',22,1.8,-.4,2.3,-3],['Berging',25,2.85,-3.35,.4,-4.7],['Toilet',22,3.52,-3.42,3.4,-4.8]],
+ [['Woonkamer',5,4.35,-6.8,6.51,-4.28],['Eethoek',9,7.8,-8.2,3.2,-9.2],['Keuken',1,2.12,-7.53,.76,-9.68],['Slaapkamer',3,4.65,-2.6,7.6,-.6],['Hal',27,2.62,-2.35,2.5,-7],['Badkamer',18,1.8,-3.85,.3,-4.4],['Hobbykamer',25,.6,-1.25,3.15,-.59],['Trap',26,1.8,-3.15,.5,-1.75],['Schuifpui',8,4.49,-4.34,5.63,-8.35],['Keukendoorgang',14,5.08,-7.95,2,-7.95]],
+ [['Kantoor',23,4.2,-3.09,6.33,-.81],['Overloop',22,1.8,-.4,2.3,-3],['Berging',25,2.85,-3.35,.4,-4.7],['Toilet',22,3.52,-3.42,3.4,-4.8],['Logeerbed',23,4.19,-1.60,6.65,-2.44]],
  [['Dak',30,3.4,-4.15,8.8,-.6],['Uitzicht',29,6,-6.8,9,-10],['Daklichten',28,5.3,-2.2,1,-5]]
 ]
-const modes=['3D-model','Bovenaan','Rondlopen','Volgen'],tabs=['Ruimtes','Stijl','Meubels']
-const fresh=()=>({colors:[...palettes.Statenweg],objects:{},terrace:false})
+const modes=['3D-model','Bovenaan','Rondlopen','Volgen'],tabs=['Ruimtes','Stijl','Meubels','Plan']
+const fresh=()=>({colors:[...palettes.Statenweg],objects:{},terrace:false,partition:true,openKitchen:true,slide:40,tile:'ruit'})
 let state=fresh(),level=0,mode=0,tab=0,room=0,selected='',timer,history=[],future=[],view
 const mobile=()=>innerWidth<=850
 const collapse=b=>document.body.classList.toggle('collapsed',b)
@@ -45,14 +45,19 @@ function go(i){
  if(mobile())collapse(true)
 }
 function render(){
+ quick()
  sync()
  $('select').selectedIndex=level
  document.body.classList.toggle('walk',mode>=2)
  $('#cut').hidden=mode!==0||level===2
  $('#modes').replaceChildren(...modes.map((t,i)=>button(t,()=>chooseMode(i),i===mode?'active':'')))
- $('#tabs').replaceChildren(...tabs.map((t,i)=>button(t,()=>{tab=i;selected='';render()},tab===i?'active':'')))
- const tray=level===0?[0,1,2,3]:level===1?[0,1,2]:[0,1,2]
- $('#tray').replaceChildren(...tray.map(i=>button(img(rooms[level][i][1])+rooms[level][i][0],()=>go(i),mode>=2&&room===i?'active':'')),
+ $('#tabs').replaceChildren(...tabs.map((t,i)=>button(t,()=>{if(i===3&&level!==0){level=0;mode=0;room=0;state.street=false}tab=i;selected='';render()},tab===i?'active':'')))
+ const tray=level===0?[0,8,2,6]:level===1?[0,4,1]:[0,1,2]
+ const roomPhoto=j=>{
+  const key=level===0?{0:'woonkamer',2:state.tile||'ruit',4:'schoenenbank',6:'hobbykamer',8:'schuifpui',9:'open-keuken'}[j]:level===1?{0:'kantoor',4:'logeerbed'}[j]:null
+  return key?'<img alt="" src="'+designUrl(key)+'">':img(rooms[level][j][1])
+ }
+ $('#tray').replaceChildren(...tray.map(i=>button(roomPhoto(i)+rooms[level][i][0],()=>go(i),mode>=2&&room===i?'active':'')),
  button(img(level===1?39:level===2?30:38)+(level===2?'Luchtfoto':'Plattegrond'),()=>level===2?aerial():gallery(38+level)),
  button(img(2)+'Alle foto’s',()=>gallery(0)))
  const a=$('article');a.replaceChildren()
@@ -61,16 +66,29 @@ function render(){
   html('<h3>Hoofddak · schets</h3><p>De dakvorm volgt 3D BAG. De posities van koepels en afvoeren zijn geschat. De terrasgrens en toegang zijn onbekend.</p>')
   a.append(button('Bekijk luchtfoto en contouren',aerial,'field'))
   a.append(button(state.terrace?'Terrasidee verbergen':'Toon terrasidee',()=>change(()=>state.terrace=!state.terrace),'field primary'))
-  if(mode===0)a.append(button(state.stack?'Alleen dak':'Toon verdiepingen onder het dak',()=>change(()=>state.stack=!state.stack),'field'))
+  if(mode===0)a.append(button(state.stack?'Alleen dak':'Toon verdiepingen onder het dak',()=>change(()=>{state.street=false;state.stack=!state.stack}),'field'))
   if(state.stack&&mode===0)html('<p>Alleen de eigen woonlagen zijn weergegeven. Het aangrenzende appartement op de vierde verdieping ontbreekt in deze doorsnede.</p>')
   if(state.terrace)html('<p>Oud ontwerp uit Blender. De vlonder en meubels kunnen dakobjecten overlappen.</p>')
  }
- if(tab===0){
+ if(tab===3){panel(a)}
+ else if(tab===0){
+  if(level!==2){
+   a.append(button('Sfeerbeelden en voorbeelden',()=>study(level===1?6:0),'field primary'))
+   if(level===0)a.append(button('Verbouwplan en tegels',()=>{tab=3;render()},'field'))
+  }
+  if(level===2){
+   a.append(button(state.street?'Naar de dakweergave':'Bekijk straatgevel',()=>state.street?setLevel(2):streetView(),'field'))
+   if(state.street)html('<p>De straatfoto is op de drie zichtbare geveldelen geprojecteerd. De achterzijde is niet gefotografeerd.</p>')
+  }
   html('<h3>'+['Derde verdieping','Vierde verdieping','Dak'][level]+'</h3>')
-  rooms[level].forEach(([name,i],j)=>a.append(button(img(i)+'<span>'+name+'</span>›',()=>go(j),'item '+(mode>=2&&j===room?'active':''))))
-  html('<p>Tik op een ruimte voor het 3D-beeld. De foto’s zijn sfeerreferenties uit de verkoopserie.</p>')
+  rooms[level].forEach(([name,i],j)=>a.append(button(roomPhoto(j)+'<span>'+name+'</span>›',()=>go(j),'item '+(mode>=2&&j===room?'active':''))))
+  html('<p>Tik op een ruimte voor het 3D-beeld. De miniaturen combineren verkoopfoto’s en ontwerpbeelden.</p>')
   a.append(button('Foto’s en tekeningen · 44',()=>gallery(0),'field'))
-  if(level!==2)a.append(button('Dak en luchtfoto',aerial,'field'))
+  if(level!==2){
+   a.append(button('Dak en luchtfoto',aerial,'field'),button('Straatfoto',()=>gallery(2),'field'),button('Bekijk uitzichtfoto’s',()=>gallery(16),'field'))
+   if(view.gpu)a.append(button(state.photos===false?'Gebruik verkoopfoto’s buiten':'Gebruik 3D-buurt buiten',()=>change(()=>state.photos=state.photos===false),'field'))
+   html('<small>Fotodecor uit de verkoopserie. De kijkhoeken zijn bij benadering.</small>')
+  }
  }else if(tab===1){
   html('<h3>Kleurenpaletten</h3><div class="palette"></div>')
   for(const [name,colors] of Object.entries(palettes)){
@@ -84,6 +102,10 @@ function render(){
    el.oninput=()=>{state.colors[i]=el.value;sync()}
    el.onchange=render
   })
+  html('<label>Tapijt kantoor<input aria-label="Tapijt kantoor" type="color" value="'+(state.carpet||'#beae96')+'"></label>')
+  const carpet=a.lastChild.lastChild
+  carpet.onfocus=remember
+  carpet.oninput=()=>{state.carpet=carpet.value;sync()}
   html('<h3>Eigen kunst · boven de tv</h3><input id="art" type="file" accept="image/*">')
   $('#art').onchange=async e=>{
    const f=e.target.files[0];if(!f)return
@@ -112,6 +134,11 @@ function render(){
    const id=selected,g=view.home.items[id],cfg=state.objects[id]||{}
    const update=props=>Object.assign(state.objects[id]??={},props)
    html('<h3>'+catalog[g.userData.code]+'</h3>')
+   const height=g.userData.dim.y*100
+   const current=()=>Math.round(cfg.height||height*(cfg.size||1))
+   html('<label>Hoogte in cm<input type="number" aria-label="Hoogte in cm" min="1" max="250" value="'+current()+'"></label><small>Modelmaat · hele selectie inclusief accessoires. Pas de hoogte apart aan zonder breedte of diepte te wijzigen.</small>')
+   const inputH=a.querySelector('input[type=number]')
+   inputH.onchange=()=>change(()=>update({height:Math.min(250,Math.max(1,Math.round(Number(inputH.value)||height)))}))
    const row=document.createElement('div');row.className='inline';a.append(row)
    row.append(button(cfg.hidden?'Tonen':'Verbergen',()=>change(()=>update({hidden:!cfg.hidden}))),button(g.userData.added?'Verwijder':'Herstel',()=>change(()=>{delete state.objects[id];selected=''})))
    html('<label>Eigen kleur<input aria-label="Eigen kleur" type="color" value="'+(cfg.tint||'#ac7952')+'"></label>')
@@ -123,7 +150,9 @@ function render(){
     const input=a.lastChild.querySelector('input')
     input.onpointerdown=remember
     input.onkeydown=e=>{if(!e.repeat)remember()}
-    input.oninput=()=>{input.nextSibling.value=input.value;update({[k]:Number(input.value)/(k==='r'?1:100)});sync()}
+    input.oninput=()=>{input.nextSibling.value=input.value;update({[k]:Number(input.value)/(k==='r'?1:100)})
+     if(k==='size'){delete state.objects[id].height;inputH.value=Math.round(height*input.value/100)}
+     sync()}
    }
   }
   html('<h3>Inrichting · '+list.length+'</h3><p>Sleep in het model of kies een meubel om het te draaien, te verplaatsen of te verbergen.</p>')
@@ -135,6 +164,101 @@ function render(){
  }
 }
 function pick(id){selected=id;tab=2;render();$('article').scrollTop=0;if(!mobile())collapse(false)}
+const designUrl=name=>'./ontwerp/'+name+'.webp'
+const studies=[
+ ['woonkamer','Woonkamer','referentie-wand'],['ruit','Dambord & staand','referentie-ruit'],['spikkel','Terrazzo & vierkant','referentie-spikkel'],
+ ['schuifpui','Glazen schuifpui'],['open-keuken','Keukendoorgang'],['hobbykamer','Hobbykamer'],
+ ['kantoor','Duobureau'],['logeerbed','Logeerbed'],['schoenenbank','Schoenenbank']
+]
+function study(i,reference=false){
+ const [key,title,ref]=studies[i]
+ modal(title+' · '+(reference?'jouw voorbeeld':'ontwerpbeeld'))
+ const photo=document.createElement('img');photo.src=designUrl(reference?ref:key);photo.className='large';photo.alt=title
+ const strip=document.createElement('div');strip.id='strip'
+ studies.forEach(([file,label],j)=>strip.append(button('<img alt="" src="'+designUrl(file)+'">'+label,()=>study(j),i===j?'active':'')))
+ const bar=document.createElement('div');bar.id='options'
+ if(ref)bar.append(button(reference?'Bekijk ontwerp':'Jouw voorbeeld',()=>study(i,!reference),'field'))
+ bar.append(button('Open in 3D',()=>{
+  dialog.close()
+  level=[6,7].includes(i)?1:0;tab=level===0?3:0
+  if(i===1||i===2){remember();state.tile=key}
+  if(i===3||i===4){remember();state.partition=true;state.openKitchen=true;state.slide=i===3?0:100}
+  go([0,2,2,8,9,6,0,4,4][i])
+ },'primary'))
+ body.append(photo,strip,bar)
+ body.insertAdjacentHTML('beforeend','<small>Vaste sfeerbeelden van het voorstel. Je eigen wijzigingen zie je in het 3D-model.</small>')
+ strip.querySelector('.active').scrollIntoView({block:'nearest',inline:'center'})
+}
+
+function panel(a){
+ const text=html=>a.insertAdjacentHTML('beforeend',html)
+ text('<h3>Woonkamer en keuken</h3>')
+ a.append(button('Bekijk de bordeauxrode vakkenwand',()=>go(0),'field'))
+ text('<p>Vier deuren, verspringende planken en de bestaande nis. De tv staat op het vaste deel van de scheidingswand.</p>')
+ const toggle=(label,key)=>{
+  const el=document.createElement('label')
+  el.textContent=label
+  const input=document.createElement('input');input.type='checkbox';input.checked=!!state[key]
+  input.onchange=()=>change(()=>state[key]=input.checked)
+  el.append(input);a.append(el)
+ }
+ text('<h3>Verbouwplan</h3>')
+ toggle('Glazen schuifpui','partition')
+ if(state.partition){
+  text('<label>Open<input aria-label="Schuifpui openen" type="range" min="0" max="100" step="1" value="'+(state.slide||0)+'"><output>'+(state.slide||0)+'%</output></label>')
+  const range=a.querySelector('input[type=range]')
+  range.onpointerdown=remember
+  range.onkeydown=e=>{if(!e.repeat)remember()}
+  range.oninput=()=>{state.slide=Number(range.value);range.nextSibling.value=state.slide+'%';sync();quick()}
+  a.append(button('Kijk naar de schuifpui',()=>go(8),'field'))
+ }
+ toggle('Doorgang naar de keuken','openKitchen')
+ if(state.openKitchen)a.append(button('Kijk vanuit de eetkamer',()=>go(9),'field'))
+ text('<p>Indicatieve opening van 107 × 227 cm naast de hoge kasten. Draagconstructie en installaties zijn niet onderzocht.</p>')
+ text('<h3>Keukentegels</h3><div class="palette" id="tiles"></div>')
+ for(const [id,title] of [['ruit','Dambord · staand'],['spikkel','Terrazzo · vierkant']]){
+  $('#tiles').append(button('<img alt="" src="'+designUrl('referentie-'+id)+'">'+title,()=>{change(()=>state.tile=id);go(2)},(state.tile||'ruit')===id?'active':''))
+ }
+ a.append(button('Vergelijk met je foto’s',()=>study(state.tile==='spikkel'?2:1,true),'field'))
+ text('<h3>Airconditioning</h3><p>In de woonkamer, slaapkamer en het kantoor. De posities en hoogtes zijn geschat aan de hand van de foto’s.</p>')
+ a.append(button('Bekijk de gevel',streetView,'field'))
+}
+function streetView(){
+ if(!view.gpu){gallery(2);return}
+ level=2;room=0;mode=0;tab=0;selected='';state.stack=false;state.street=true;render();view.reset()
+ if(mobile())collapse(true)
+}
+function quick(){
+ const quick=$('#quick');quick.replaceChildren()
+ const add=(name,action)=>quick.append(button(name,action))
+ if(level===0&&mode>=2&&(room===8||room===9||room===1)){
+  add(!state.partition?'Pui plaatsen':state.slide>49?'Pui sluiten':'Pui openen',()=>{
+   remember()
+   if(!state.partition){state.partition=true;state.slide=0;render();return}
+   const start=state.slide||0,stop=start>49?0:100,t0=performance.now()
+   const step=now=>{
+    const f=Math.min(1,(now-t0)/550)
+    state.slide=Math.round(start+(stop-start)*f*f*(3-2*f))
+    view.apply(state,level,mode,rooms[level][room])
+    if(f<1)requestAnimationFrame(step);else render()
+   }
+   quick.querySelector('button').disabled=true;requestAnimationFrame(step)
+  })
+  add(state.openKitchen?'Keuken sluiten':'Keuken openen',()=>change(()=>state.openKitchen=!state.openKitchen))
+ }else if(level===0&&mode>=2&&room===2){
+  add('Dambord',()=>change(()=>state.tile='ruit'));add('Terrazzo',()=>change(()=>state.tile='spikkel'))
+ }else if(level===0&&mode>=2&&room===0){
+  add('Naar schuifpui',()=>{if(!state.partition){remember();state.partition=true}go(8)})
+ }else if(level===2&&mode===0){
+  add(state.street?'Naar het dak':'Straatgevel',()=>state.street?setLevel(2):streetView())
+ }
+ if(level<2){
+  const i=level===1?[6,6,6,6,7][room]:[0,4,state.tile==='spikkel'?2:1,0,8,8,5,8,3,4][room]
+  add('Sfeerbeelden',()=>study(i??0))
+ }
+ quick.hidden=!quick.children.length
+}
+
 const dialog=$('dialog'),body=$('#body')
 function modal(title){$('h2').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal()}
 let photo=0
@@ -184,6 +308,7 @@ function files(save=false){
   try{
    const s=JSON.parse(await e.target.files[0].text())
    if(!Array.isArray(s.colors)||s.colors.length!==7||!s.colors.every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c))||!s.objects||typeof s.objects!=='object'||s.art&&!(typeof s.art==='string'&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(s.art)))throw Error()
+   if(s.tile!==undefined&&!['ruit','spikkel'].includes(s.tile)||s.carpet!==undefined&&!/^#[a-f0-9]{6}$/i.test(s.carpet)||s.slide!==undefined&&(!Number.isFinite(s.slide)||s.slide<0||s.slide>100))throw Error()
    for(const [key,cfg] of Object.entries(s.objects)){
     const extra=/^extra-[a-f0-9-]+$/.test(key)
     if(!cfg||typeof cfg!=='object'||(extra?(!Object.hasOwn(view.home.items,cfg.from)||view.home.items[cfg.from].userData.added||![0,1,2].includes(cfg.level)):(!Object.hasOwn(view.home.items,key)||'from' in cfg)))throw Error()
@@ -191,6 +316,7 @@ function files(save=false){
      if(k==='from'||k==='level')continue
      if(k==='tint'&&typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v))continue
      if(k==='hidden'&&typeof v==='boolean')continue
+     if(k==='height'&&Number.isFinite(v)&&v>0&&v<=250)continue
      if(!['x','z','r','size'].includes(k)||!Number.isFinite(v)||Math.abs(v)>180)throw Error()
     }
    }
@@ -204,7 +330,7 @@ function files(save=false){
  })
  if(save)body.querySelector('input').focus()
 }
-function setLevel(l){$('#status').hidden=true;level=l;room=0;selected='';mode=0;tab=0;render();view.reset();if(l===2)notify('Dak · indicatief · open Inrichten voor het terrasidee',4500)}
+function setLevel(l){state.street=false;$('#status').hidden=true;level=l;room=0;selected='';mode=0;tab=0;render();view.reset();if(l===2)notify('Dak · indicatief · open Inrichten voor het terrasidee',4500)}
 $('#exit').onclick=()=>dialog.close()
 dialog.onkeydown=e=>{if($('#hero')&&['ArrowLeft','ArrowRight'].includes(e.key))gallery(photo+(e.key==='ArrowLeft'?-1:1))}
 $('#address').onclick=()=>gallery(0)
@@ -213,6 +339,10 @@ $('#close').onclick=()=>collapse(true)
 try{
  view=await viewer($('#stage'),pick,g=>{remember();Object.assign(state.objects[g.name]??={},{x:g.position.x,z:g.position.z})})
  state=JSON.parse(localStorage.getItem('sw115.draft')||'null')||fresh()
+ if(!state.tile){
+  if(state.colors[1]==='#ab5839')state.colors[1]='#71272f'
+  Object.assign(state,{tile:'ruit',partition:true,openKitchen:true,slide:40})
+ }
  $('select').onchange=e=>setLevel(e.target.selectedIndex)
  $('#undo').onclick=()=>restore(history,future);$('#redo').onclick=()=>restore(future,history)
  $('#save').onclick=()=>files(true);$('#files').onclick=()=>files()

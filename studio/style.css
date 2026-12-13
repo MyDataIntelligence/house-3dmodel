@@ -49,3 +49,15 @@ dialog::backdrop{background:#1b2926a6}#hero{display:block;width:100%;height:60dv
 @media(max-width:680px){.roof{display:block}}
 @media(max-width:600px){body:not(.walk) #tools{display:flex;top:auto;bottom:116px;right:50%;transform:translateX(50%)}body:not(.walk) #tools button{padding:4px 13px}.walk #tools{top:147px;transform:translateY(-50%);display:flex}.walk #tools button{font-size:18px}}
 button.primary:hover,#save:hover,#edit:hover,button.active:hover{background:#246650;color:#fff}
+#quick{position:absolute;bottom:128px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:var(--paper);border-radius:16px;box-shadow:var(--shadow);white-space:nowrap;font-size:12px}
+#quick button:first-child{background:var(--pine);color:white}
+#tiles img{width:100%;display:block;aspect-ratio:1.75;object-fit:cover;border-radius:6px;margin-bottom:6px}
+#tabs{font-size:12px}
+article>.field{margin:4px 0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pine)}
+input[type=number]{border:1px solid var(--line);width:88px}
+.large{display:block;width:100%;height:58dvh;object-fit:contain;background:#f3f1e9;border-radius:12px}
+#options button{width:auto}
+#status{bottom:184px}
+@media(max-width:850px){#quick{bottom:168px;font-size:11px;max-width:96%;overflow:auto}#quick button{padding:7px}.walk #quick{top:175px;bottom:auto}#level{max-width:48%}.large{height:46dvh}}
+@media(min-width:1131px){body:not(.walk) #quick{top:92px;bottom:auto;left:auto;right:20px;transform:none}}

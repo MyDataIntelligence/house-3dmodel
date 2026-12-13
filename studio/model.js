@@ -1,23 +1,24 @@
+import {swatch} from './materials.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 export const catalog = {
  regalo:'Hoekbank Regalo',salontafel:'Druppeltafel',vloerkleed:'Vloerkleed',eettafel:'Eettafel',domaso:'Stoel Domaso',
  'tv-meubel':'TV-meubel',leesfauteuil:'Leesfauteuil',paradijsvogel:'Strelitzia',boekenkast:'Boekenkast',plant:'Plant',
- leeslamp:'Leeslamp',vloerlamp:'Vloerlamp',bed:'Tweepersoonsbed',kledingkast:'Kledingkast',halbankje:'Halbankje',
- bureau:'Bureau',slaapbank:'Slaapbank',fauteuil:'Fauteuil',waskast:'Waskast',loungebank:'Loungebank',tuintafel:'Tuintafel',
+ leeslamp:'Leeslamp',vloerlamp:'Vloerlamp',bed:'Tweepersoonsbed',kledingkast:'Kledingkast',schoenenbank:'Schoenenbank',garenkast:'Garenkast',haaktafel:'Haaktafel',haakstoel:'Haakstoel',haakkruk:'Krukje',haakmand:'Haakmand',werkstoel1:'Bureaustoel links',werkstoel2:'Bureaustoel rechts',logeerbed:'Logeerbed',hoge:'Keukenkasten',
+ bureau:'Duobureau',fauteuil:'Fauteuil',waskast:'Waskast',loungebank:'Loungebank',tuintafel:'Tuintafel',
  tuinstoel:'Tuinstoel',loungetafel:'Loungetafel',parasol:'Parasol',bbq:'Barbecue',kaptafel:'Kaptafel',krukje:'Krukje'
 }
 export const palettes={
- 'Statenweg':['#b4603d','#ab5839','#913f27','#76472e','#dec39e','#f3eee6','#838154'],
+ 'Statenweg':['#b4603d','#71272f','#913f27','#76472e','#dec39e','#f3eee6','#838154'],
  'Duinzand':['#dfd0ba','#ded2be','#b7926a','#b48c64','#e2c89f','#fff8ec','#acb499'],
  'Botanisch':['#547563','#d6ae77','#426752','#784831','#c5a67c','#f0eadc','#394e40'],
  'Bauhaus':['#bc3022','#e1b641','#254d93','#312821','#e6c698','#faf6ef','#237463'],
  'Amsterdam':['#93515a','#bb7343','#93404b','#53392e','#b6936e','#e4d7c7','#384555'],
  'Nachtblauw':['#253e53','#a67f6f','#456274','#453129','#ad8968','#dedfdc','#576259']
 }
-export const fields=['Bank','Accentwand','Stoelen','Walnoot','Vloer','Muren','Lambrisering']
-const paint=['regalo roest','terracotta kalkverf','domaso roest tweed','walnoot','pvc eiken','muur','olijfgroen']
+export const fields=['Bank','Vakkenwand','Stoelen','Walnoot','Vloer','Muren','Lambrisering']
+const paint=['regalo roest','bordeaux','domaso roest tweed','walnoot','pvc eiken','muur','olijfgroen']
 function surface(kind){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=512
@@ -46,7 +47,7 @@ function surface(kind){
 export async function makeHome(scene){
  const response=await fetch('./home.bin')
  const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
- const wood=surface('wood'),rug=surface('rug')
+ const wood=surface('wood'),rug=swatch('maze'),stone=swatch('terrazzo'),wool=swatch('wool')
  const wallCanvas=document.createElement('canvas')
  wallCanvas.width=wallCanvas.height=128
  const ctx=wallCanvas.getContext('2d')
@@ -55,7 +56,7 @@ export async function makeHome(scene){
  ctx.fillStyle='#506b79';ctx.fillRect(20,25,42,69);ctx.fillRect(65,25,42,69)
  const facade=new T.CanvasTexture(wallCanvas)
  facade.wrapS=facade.wrapT=T.RepeatWrapping;facade.colorSpace=T.SRGBColorSpace
- const materials={},items={},chunks=new Map(),layers=[],walls=[],ceilings=[],obstacles=[]
+ const sections=[],materials={},items={},chunks=new Map(),layers=[],walls=[],ceilings=[],obstacles=[]
  for(let i=0;i<4;i++){layers.push(new T.Group());scene.add(layers[i])}
  for(const [key,rgb] of Object.entries(data.colors)){
   const glass=key==='glas'
@@ -63,9 +64,9 @@ export async function makeHome(scene){
   if(key.startsWith('gevel'))color.set('#b19680')
   if(key.startsWith('kleed blokken'))color.set('#ffeacf')
   if(key==='hardhouten vlonder')color.set('#ae805e')
-  materials[key]=new T.MeshStandardMaterial({color,roughness:.85,side:T.DoubleSide,
+  materials[key]=new T.MeshStandardMaterial({color,vertexColors:key==="bordeaux",roughness:key==='okerrood'?.24:.85,side:T.DoubleSide,
    transparent:glass,opacity:glass?.13:1,depthWrite:!glass,
-   map:key.startsWith("gevel")?facade:/vlonder|pvc|walnoot/.test(key)?wood:key.startsWith('kleed blokken')?rug:null})
+   map:key==="terrazzo"?stone:/tapijt|wol |salie|vlas|regalo roest/.test(key)?wool:key.startsWith("gevel")?facade:/vlonder|pvc|walnoot/.test(key)?wood:key.startsWith('kleed blokken')?rug:null})
  }
  for(const [l,n,key,v,idx] of data.meshes){
   if(/^(hoofddak|dak\b|buurwoning|door \d+ (deurblad|greep|glas))/.test(n))continue
@@ -74,7 +75,10 @@ export async function makeHome(scene){
   let code=n.split(' ')[0].split('.')[0]
   if(/^tv( |$)|^speaker/.test(n)&&!l)code='tv-meubel'
   if(code==='bedlamp')code='bed'
-  if(code==='hanglamp')code='eettafel'
+  if(code==='hanglamp')code='pendant'
+  if(n.startsWith('bureau wandplank')||n.startsWith('bureau boek')||n.startsWith('bureau groen'))code='wandplank'
+  if(n.startsWith('vloerlamp bank'))continue
+  if(n.startsWith('haaktafel prikbord')||/^haaktafel (peg|plank|garen)/.test(n))code='pegboard'
   const id=catalog[code]?l+'-'+code+(['domaso','plant','tuinstoel'].includes(code)?'-'+n.split(' ')[1]:''):''
   if(id&&!items[id]){
    const g=items[id]=new T.Group()
@@ -95,37 +99,59 @@ export async function makeHome(scene){
    }
   }
   const type=/^(muur|window|door |tv-wand|slaapkamer achterwand|kantoor accentwand|wc verf|wandtegels|lambrisering)/.test(n)?'wall':n.startsWith('plafond')?'ceiling':'other'
-  const group=[l,id,key,type].join('/')
+  const feature=l!==0?'':n==='muur 30.0'?'original':n.startsWith('plan ')?'opening':
+    /^(ruit|spikkel|pui)/.test(n)?code:''
+  const group=[l,id,key,type,feature].join('/')
   if(!chunks.has(group))chunks.set(group,[])
   const flat=geo.toNonIndexed();flat.computeVertexNormals()
+  // Give the recesses depth even on devices without shadow maps.
+  if(key==='bordeaux'){
+   const gain=n.startsWith('vakkenwand rug')?.54:/^vakkenwand (romp|flank)/.test(n)?.62:
+    /^vakkenwand (stijl|horizontaal|midden|blad)/.test(n)?1.38:1
+   flat.setAttribute('color',new T.BufferAttribute(new Float32Array(flat.attributes.position.count*3).fill(gain),3))
+  }
   chunks.get(group).push(flat)
  }
  for(const [group,geos] of chunks){
-  const [l,id,key,type]=group.split('/')
+  const [l,id,key,type,feature]=group.split('/')
   const mesh=new T.Mesh(mergeGeometries(geos),materials[key])
   mesh.castShadow=key!=='glas'&&type!=='ceiling'&&l!=='3'
   mesh.receiveShadow=true
+  if(feature){
+   sections.push({mesh,feature})
+   if(feature==='opening'||feature.startsWith('pui')&&key==='glas')obstacles.push(mesh)
+  }
   if(type==='ceiling')ceilings.push(mesh)
-  if(type==='wall'){walls.push(mesh);if(key==='muur'||key==='terracotta kalkverf'||key==='donkergroen')obstacles.push(mesh)}
+  if(type==='wall'){walls.push(mesh);if(key==='muur'||key==='bordeaux'||key==='donkergroen')obstacles.push(mesh)}
   ;(items[id]||layers[l]).add(mesh)
  }
  for(const g of Object.values(items)){
-  const p=new T.Box3().setFromObject(g).getCenter(new T.Vector3());p.y=0
+  const bounds=new T.Box3().setFromObject(g)
+  const p=bounds.getCenter(new T.Vector3());p.y=0
+  g.userData.dim=bounds.getSize(new T.Vector3())
+  g.userData.bottom=bounds.min.y
   g.children.forEach(o=>o.geometry.translate(-p.x,0,-p.z));g.position.copy(p);g.userData.origin=p
  }
  const art=new T.Mesh(new T.PlaneGeometry(1.48,1),new T.MeshBasicMaterial({side:T.DoubleSide}))
- art.position.set(6.6,1.95,-4.06);art.rotation.y=Math.PI;layers[0].add(art)
+ art.position.set(8.15,1.94,-7.10);layers[0].add(art)
  let artUrl
  function apply(state,level,walk,cut){
   layers.forEach((g,i)=>g.visible=i===level||i===3&&walk)
   layers[3].position.y=-[0,2.77,5.83][level]
   ceilings.forEach(o=>o.visible=walk)
   paint.forEach((k,i)=>materials[k].color.set(state.colors[i]))
-  materials['slaapbank grijs'].color.set(state.colors[0])
-  materials['donkergroen'].color.set(state.colors[1])
+  for(const {mesh,feature} of sections){
+   mesh.visible=feature==='original'?!state.openKitchen:feature==='opening'?!!state.openKitchen:
+    feature.startsWith('pui')?!!state.partition:feature===(state.tile||'ruit')
+   if(feature==='pui1'||feature==='pui2')mesh.position.x=(feature==='pui1'?-1:1)*.824*(state.slide||0)/100
+  }
+  materials['tapijt kiezel'].color.set(state.carpet||'#beae96')
+  materials['donkergroen'].color.set('#385344')
   for(const [id,cfg] of Object.entries(state.objects)){
    if(cfg.from&&!items[id]){
-    const src=items[cfg.from],g=new T.Group()
+    const src=items[cfg.from]
+    if(!src)continue
+    const g=new T.Group()
     for(const child of src.children){
      const m=new T.Mesh(child.geometry,child.userData.baseMaterial||child.material)
      m.castShadow=m.receiveShadow=true;g.add(m)
@@ -160,7 +186,10 @@ export async function makeHome(scene){
    }
    g.position.set(cfg.x??g.userData.origin.x,0,cfg.z??g.userData.origin.z)
    g.rotation.y=(cfg.r||0)*Math.PI/180
-   g.scale.setScalar(cfg.size||1)
+   const scale=cfg.size||1
+   const sy=cfg.height?cfg.height/100/g.userData.dim.y:scale
+   g.scale.set(scale,sy,scale)
+   g.position.y=g.userData.bottom*(1-sy)
   }
   art.visible=!!state.art
   if(artUrl!==state.art){

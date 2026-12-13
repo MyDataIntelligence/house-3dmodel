@@ -44,3 +44,16 @@ blender -b -P tools/blender_build.py -- bron/funda/statenweg-115a.fml /tmp/state
 blender -b /tmp/statenweg-web/statenweg-115a.blend -P tools/web_export.py
 python tools/roof.py
 ```
+
+## Plan en sfeerbeelden
+
+Onder **Plan** zijn de glazen pui en keukendoorgang afzonderlijk te bedienen. De twee middelste delen schuiven achter de buitenste. De voorgestelde opening van 107 × 227 cm is een ruimtelijke studie. Draagconstructie en installaties zijn onbekend. Kies ook de tegelcombinatie en het tapijt. **Meubels** toont de hoogte van het complete geselecteerde object inclusief eventuele accessoires. Het aanpassen van de hoogte schaalt de hele groep verticaal.
+
+**Sfeerbeelden** toont vaste opnames van de voorgestelde inrichting. De drie referenties komen van de bewoners. De webweergave gebruikt fotodelen uit verkoopbeelden 02, 17 en 21 als gevel en doorkijk. Die zijn indicatief en hebben geen volledige parallax. De airco's in woonkamer, slaapkamer en kantoor zijn op zicht geplaatst.
+
+De negen vaste opnames zijn opnieuw te maken met onderstaande opdrachten na de modelexport. Voor nabewerking zijn oidn, numpy en Pillow nodig.
+
+```sh
+ROOM_SAMPLES=18 ROOM_WIDTH=1216 blender -b /tmp/statenweg-web/statenweg-115a.blend -P tools/room_views.py
+python tools/room_finish.py
+```

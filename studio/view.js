@@ -1,3 +1,4 @@
+import {photoScene} from './materials.js'
 import {software} from './software.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -65,9 +66,9 @@ export async function viewer(stage,onPick,onMove){
  scene.add(sun,sun.target,new T.HemisphereLight(0xfffaff,0xf5dfcc,1.9))
  const shadow=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:.16}))
  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.35;shadow.receiveShadow=true;scene.add(shadow)
- const home=await makeHome(scene),human=person(),rooftop=buildRoof()
+ const photos=photoScene(scene),home=await makeHome(scene),human=person(),rooftop=buildRoof()
  scene.add(human,rooftop)
- let stacked=false,level=0,mode=0,cut=1.24,walk=false,dirty=true,drag=null,focus,selection,angle=0,pitch=0,step=0
+ let street=false,stacked=false,level=0,mode=0,cut=1.24,walk=false,dirty=true,drag=null,focus,selection,angle=0,pitch=0,step=0
  const keys={},eye=new V(),ray=new T.Raycaster(),ground=new T.Plane(new V(0,1,0),0)
  const map=document.querySelector('#map'),ctx=map.getContext('2d')
  const redraw=()=>dirty=true
@@ -81,6 +82,12 @@ export async function viewer(stage,onPick,onMove){
  new ResizeObserver(()=>{resize();if(!walk)reset()}).observe(stage)
  function reset(){
   if(walk){visit(focus);camera.fov=76;camera.updateProjectionMatrix();return}
+  if(street){
+   camera.fov=36;camera.updateProjectionMatrix()
+   controls.target.set(4.4,-7.75,-5.7)
+   camera.position.copy(controls.target).addScaledVector(new V(.53,.15,-.83).normalize(),Math.max(35,25/camera.aspect))
+   controls.update();redraw();return
+  }
   const target=new V(4.55,-.15,level===1?-2.05:-5.22)
   if(stacked)target.y=-2.6
   const dist=(stacked?1.26:1)*Math.max((level===1?16.8:25.5),(level===1?21:25.5)/camera.aspect)
@@ -98,17 +105,23 @@ export async function viewer(stage,onPick,onMove){
  }
  function apply(state,l,m,room){
   const stack=l===2&&m===0&&!!state.stack
-  const changed=level!==l||mode!==m||!focus||stacked!==stack
-  stacked=stack
+  const showStreet=!!state.street&&l===2&&m===0&&!!gl
+  const changed=street!==showStreet||level!==l||mode!==m||!focus||stacked!==stack
+  street=showStreet;stacked=stack
   level=l;mode=m;walk=m>=2
   home.apply(state,l,walk,stacked?3:mode===1?.37:cut)
   home.layers[2].visible=l===2&&!!state.terrace
   rooftop.visible=l===2
+  photos.views.visible=!!gl&&walk&&l<2&&state.photos!==false
+  photos.views.position.y=l===1?-2.25:0
+  photos.art.visible=!!gl&&level===0&&walk
+  photos.facade.visible=street
+  if(photos.views.visible)home.layers[3].visible=false
   for(let i=0;i<2;i++){
    home.layers[i].position.y=stacked?(i===0?-5.83:-3.06):0
    if(stacked)home.layers[i].visible=true
   }
-  shadow.position.y=stacked?-6.02:-.35
+  shadow.position.y=street?-16.23:stacked?-6.02:-.35
   human.visible=m===3;shadow.visible=!walk
   controls.enabled=!walk;controls.enableRotate=mode===0
   scene.background=walk?new T.Color('#c3dfec'):null
@@ -188,7 +201,7 @@ export async function viewer(stage,onPick,onMove){
  const wallRay=new T.Raycaster()
  function distance(dir,limit){
   wallRay.set(eye,dir);wallRay.far=limit
-  const visible=home.obstacles.filter(o=>o.parent.visible)
+  const visible=home.obstacles.filter(o=>o.visible&&o.parent.visible)
   if(limit>1){
    for(const g of Object.values(home.items))if(g.visible&&g.parent.visible)visible.push(...g.children)
   }
@@ -218,8 +231,7 @@ export async function viewer(stage,onPick,onMove){
     if(mode===3){
      human.position.set(eye.x,0,eye.z);human.rotation.y=-angle;human.step(step)
      const back=new V(-Math.sin(angle),0,Math.cos(angle))
-     if(stacked)target.y=-2.6
-  const dist=(stacked?1.26:1)*Math.max(.04,distance(back,2.25)-.13)
+     const dist=Math.max(.04,distance(back,2.25)-.2)
      human.visible=dist>.6
      camera.position.addScaledVector(back,dist);camera.position.y+=dist*.23
     }
@@ -232,7 +244,7 @@ export async function viewer(stage,onPick,onMove){
   requestAnimationFrame(frame)
  }
  requestAnimationFrame(frame)
- return {home,apply,visit,reset,inside,
+ return {gpu:!!gl,home,apply,visit,reset,inside,
  select(id){if(selection){scene.remove(selection);selection.dispose();selection=null}
   if(id&&!walk&&home.items[id]?.visible){selection=new T.BoxHelper(home.items[id],0x17886a);scene.add(selection)}redraw()},
  zoom(f){if(walk){camera.fov=T.MathUtils.clamp(camera.fov*f,38,100);camera.updateProjectionMatrix()}
