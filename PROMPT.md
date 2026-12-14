@@ -1,6 +1,6 @@
 # Maak je eigen interactieve woning in 3D
 
-Kopieer het hele tekstblok hieronder naar een AI-codeeragent die bestanden kan maken, websites kan bekijken een browser kan testen en toegang heeft tot ChatGPT Sites. Geef de agent een lege projectmap en, als je toegang hebt, deze repository als voorbeeld. Je kunt starten met alleen een Funda-link. Foto’s van je eigen meubels kun je later toevoegen.
+Kopieer het hele tekstblok hieronder naar een AI-codeeragent die bestanden kan maken, websites kan bekijken, een browser kan testen en toegang heeft tot ChatGPT Sites. Geef de agent een lege projectmap en, als je toegang hebt, deze repository als voorbeeld. Je kunt starten met alleen een Funda-link. Foto’s van je eigen meubels kun je later toevoegen.
 
 **Al in een codeeragent met deze repo geopend?** Typ dan “Volg PROMPT.md voor mijn eigen woning. Begin met de eerste vraag.”
 
