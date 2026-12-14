@@ -85,6 +85,18 @@ with sync_playwright() as playwright:
         raise AssertionError('WASD did not move the visitor')
     assert not errors, errors
     page.evaluate('(p)=>{const {ctx,eye}=inspectScene();eye.set(...p);ctx.redraw()}',start)
+    # A walk frame must not stop mouse-look or future input.
+    yaw = check('ctx.yaw')
+    canvas_bounds = page.locator('#stage canvas').bounding_box()
+    cx = canvas_bounds['x'] + canvas_bounds['width'] * .5
+    cy = canvas_bounds['y'] + canvas_bounds['height'] * .5
+    page.mouse.move(cx, cy)
+    page.mouse.down()
+    page.mouse.move(cx + 80, cy, steps=8)
+    page.mouse.up()
+    page.wait_for_function(f' Math.abs(inspectScene().ctx.yaw-({yaw})) > .2')
+    page.evaluate('(yaw)=>{const {ctx}=inspectScene();ctx.turn(yaw,-.15);ctx.redraw()}',yaw)
+    assert not errors, errors
     page.click('#edit')
     page.wait_for_timeout(650)
     page.locator('#stage canvas').click(position={'x':386,'y':545})
