@@ -12821,7 +12821,7 @@ class f_ {
     t.drawingBufferColorSpace = tt._getDrawingBufferColorSpace(e), t.unpackColorSpace = tt._getUnpackColorSpace();
   }
 }
-const Yi = [{ name: "Woonkamer", room: 0, eye: [6.5, -6.66, 9.25, -5.27], runs: [[9.256, -5.39, -90, 3.54, 0.74]] }, { name: "Eetkamer", room: 1, eye: [5.55, -8.22, 8.35, -10.65], runs: [[9.256, -8.51, -90, 2.38, 0.74], [8.53, -10.43, -45, 1.76, 0.74], [5.35, -11.15, 0, 4.78, 0.74]] }, { name: "Slaapkamer", room: 3, eye: [5.26, -1.7, 8.87, -1.8], runs: [[8.87, -1.85, -90, 3.26, 0]] }, { name: "Hobbykamer", room: 6, eye: [1.53, -1.18, 0.56, 0], runs: [[0.554, 0, 180, 0.94, 0]] }, { name: "Keuken", room: 2, eye: [1.85, -7.75, 1.6, -10.77], runs: [[1.5, -10.775, 0, 2.59, 0]] }, { name: "Kantoor", room: 0, level: 1, eye: [4.67, -1.78, 8.54, -1.76], runs: [[8.54, -1.85, -90, 3.26, 0]] }];
+const Yi = [{ name: "Woonkamer", room: 0, eye: [6.5, -6.66, 9.25, -6.02], runs: [[9.256, -5.39, -90, 3.54, 0.74]] }, { name: "Eetkamer", room: 1, eye: [5.55, -8.22, 6.37, -11.15], runs: [[9.256, -8.51, -90, 2.38, 0.74], [8.53, -10.43, -45, 1.76, 0.74], [5.35, -11.15, 0, 4.78, 0.74]] }, { name: "Slaapkamer", room: 3, eye: [5.26, -1.7, 8.87, -1.8], runs: [[8.87, -1.85, -90, 3.26, 0]] }, { name: "Hobbykamer", room: 6, eye: [1.53, -1.18, 0.56, 0], runs: [[0.554, 0, 180, 0.94, 0]] }, { name: "Keuken", room: 2, eye: [1.85, -7.75, 1.6, -10.77], runs: [[1.5, -10.775, 0, 2.59, 0]] }, { name: "Kantoor", room: 0, level: 1, eye: [4.67, -1.78, 8.54, -1.76], runs: [[8.54, -1.85, -90, 3.26, 0]] }];
 function d_(i) {
   const e = [], t = new xn({ color: "#827f76", side: Wt }), n = new xn({ color: "#e4ddce" });
   for (const { name: r, level: s = 0, runs: o } of Yi) {
@@ -13844,17 +13844,21 @@ async function O_(i) {
   }
   const planPaint = { "dining warm greige": ["dining", "#d7ccbd"], "living warm neutral": ["living", "#e3dace"], "hall warm white": ["hall", "#f2e9e2"], "office warm cream": ["office", "#eee5dc"] };
   for (const paint of Object.keys(planPaint)) d[paint] = d.muur.clone();
-  for (const [v, x, sourceKey, L, U] of t.meshes) {
+  for (const [v, x, sourceKey, L, U] of facadeParts(t.meshes)) {
     const w = v === 1 && sourceKey === "muur" && /^muur (13\.001|1\.1[0-9][0-9]|3\.)/.test(x) ? "office warm cream" : v !== 0 || sourceKey !== "muur" ? sourceKey : /^muur (22|23|27|29|30|35)\.|^muur 30 doorgang |^plan (penant|bovenstrook)|^pui bovenlicht/.test(x) ? "dining warm greige" : /^muur 28\./.test(x) ? "living warm neutral" : /^muur (43|44|59)\./.test(x) ? "hall warm white" : sourceKey;
     if (v === 1 && /^(bureau voet$|kunst logeerbed )/.test(x)) continue;
     if (x.startsWith("waskast") || x.startsWith("wasmachine ") || /^(hoofddak|dak\b|buurwoning)/.test(x) || x.startsWith("trapopgang") && Math.min(...L.filter((fe, Xe) => Xe % 3 === 2)) < -3230) continue;
     let D = x.split(" ")[0].split(".")[0];
     const door = x.match(/^door (\d+) (deurblad|greep|glas)/), air = x.match(/^airco (\w+)/);
     const closet = x.match(/^overloopkast (?:deur|greep) (links|rechts)$/), cabinet2 = x.match(/^tv-meubel (?:glad schuiffront|fijne nerf) ([01])$/);
-    const control = /^window (4|20|23|27|28|37) glas/.test(x) && (v===1 || +x.split(" ")[1]>10) ? "glass-"+v+"-"+x.replaceAll(" ","-") : x.startsWith("overloop droogrek klap ") ? "droogrek" : x.startsWith("hoge oven deur ") ? "oven-door" : closet ? "closet-" + closet[1] : cabinet2 ? "cabinet-" + cabinet2[1] : v > 1 ? "" : /^keukendeur blad /.test(x) ? "kitchendoor" : door ? "door-" + v + "-" + door[1] : x === "window 6 glas" && v === 1 ? "upperwindow" : air ? "air-" + v + "-" + air[1] : x === "regendouche" && v === 0 ? "showerdown" : v === 0 && x.startsWith("tv ") ? "living-tv" : v === 0 && x.startsWith("soundbar Bose") ? "living-soundbar" : "";
+    const opening=openingSchedule[v+":"+x]
+    const pane=x.match(/^(?:door|window) (\d+) glas/)
+    const fixedRoom=!opening&&pane?fixedRooms[v+":"+pane[1]]:undefined
+    const control = opening ? opening.id : fixedRoom!=null ? "" : x.startsWith("overloop droogrek klap ") ? "droogrek" : x.startsWith("hoge oven deur ") ? "oven-door" : closet ? "closet-" + closet[1] : cabinet2 ? "cabinet-" + cabinet2[1] : v > 1 ? "" : /^keukendeur blad /.test(x) ? "kitchendoor" : door ? "door-" + v + "-" + door[1] : air ? "air-" + v + "-" + air[1] : x === "regendouche" && v === 0 ? "showerdown" : v === 0 && x.startsWith("tv ") ? "living-tv" : v === 0 && x.startsWith("soundbar Bose") ? "living-soundbar" : "";
     if (control && !sceneControls.has(control)) sceneControls.set(control, { level: v, bounds: [], handles: [], meshes: [], on: false });
     if (control) {
       const record = sceneControls.get(control);
+      if(opening)record.opening=opening;
       if (door?.[2] === "greep") record.handles.push(L);
       else if (!record.bounds.length) record.bounds = L;
     }
@@ -13897,7 +13901,7 @@ async function O_(i) {
       we.setAttribute("color", new Nt(new Float32Array(we.attributes.position.count * 3).fill(fe), 3));
     }
     for (const [paint, part] of wallPieces(we, paintDescriptor(v, x))) {
-      const piece=/^(muur |aanrecht|wastafel|bad |vakkenwand romp|toilet |douchewand|voorraadkast|regalo onderbak|bed frame|bed nachtkastje|tv-wand|borstwering|vloer |pui[0-3] |hek |plan penant)/.test(x)?x:""
+      const piece=fixedRoom!=null?"fixedPane-"+fixedRoom:/^(muur |aanrecht|wastafel|bad |vakkenwand romp|toilet |douchewand|voorraadkast|regalo onderbak|bed frame|bed nachtkastje|tv-wand|borstwering|vloer |pui[0-3] |hek |plan penant)/.test(x)?x:""
       const ae = [v, H, w, te, $, control, shop, paint,piece].join("/");
       if (!g.has(ae)) g.set(ae, []);
       part.userData.label=x;g.get(ae).push(part);
@@ -13911,6 +13915,7 @@ async function O_(i) {
       offset+=count
       return {first,count,name:part.userData.label,key:v+'@'+index}
     })
+    if(piece.startsWith("fixedPane-"))k.userData.fixedRoom=Number(piece.slice(10))
     k.userData.part=piece;k.userData.finish=U;k.userData.level=+w;
     if (paint) {
       k.userData.paint = paint;
@@ -14154,26 +14159,36 @@ async function O_(i) {
       const hh2 = boundsOf(rec.handles[0]);
       low = (hh2.lo[axis] + hh2.hi[axis]) / 2 > (lo2[axis] + hi2[axis]) / 2;
     }
-    if (id2 === "kitchendoor" || id2 === "upperwindow") low = false;
+    if (id2 === "kitchendoor") low = false;
+    if(rec.opening)low=rec.opening.low;
     const pivot = new N(alongX ? low ? lo2[0] + 0.012 : hi2[0] - 0.012 : cx, 0, alongX ? cz : low ? lo2[2] + 0.012 : hi2[2] - 0.012);
     const group = new Ut();
     group.position.copy(pivot);
     _[rec.level].add(group);
     rec.hinge = group;
-    rec.angle = (alongX ? low ? 1 : -1 : low ? -1 : 1) * (id2 === "upperwindow" ? 0.49 : 1.4);
+    rec.angle = rec.opening?.angle ?? ((alongX ? low ? 1 : -1 : low ? -1 : 1)*1.4);
     for (const mesh of rec.meshes) {
       group.add(mesh);
       mesh.position.sub(pivot);
       if (!id2.startsWith("glass-") && id2 !== "upperwindow" && !T.includes(mesh)) T.push(mesh);
     }
-    const glazed = id2 === "upperwindow" || ["door-0-9", "door-0-20", "door-0-37", "door-1-4"].includes(id2);
-    if (glazed) {
-      const glassMat = d.kozijn, ww = hi2[0] - lo2[0], hh2 = hi2[1] - lo2[1], dd2 = hi2[2] - lo2[2];
-      for (const y of [lo2[1] + 0.012, hi2[1] - 0.012]) hingedMesh(alongX ? ww : 0.034, 0.024, alongX ? 0.034 : dd2, glassMat, cx - pivot.x, y, cz - pivot.z, group, id2);
-      for (const side of [-1, 1]) hingedMesh(alongX ? 0.022 : 0.033, hh2, alongX ? 0.033 : 0.022, glassMat, cx - pivot.x + (alongX ? side * (ww - 0.019) / 2 : 0), lo2[1] + hh2 / 2, cz - pivot.z + (alongX ? 0 : side * (dd2 - 0.019) / 2), group, id2);
+    if(rec.opening){
+      const width=hi2[axis]-lo2[axis],height=hi2[1]-lo2[1]
+      const sash=(u,y,offset,w,h,depth,material=d.kozijn)=>{
+        const x=cx-pivot.x+(alongX?u:offset),z=cz-pivot.z+(alongX?offset:u)
+        return hingedMesh(alongX?w:depth,h,alongX?depth:w,material,x,y,z,group,id2)
+      }
+      const mid=(lo2[1]+hi2[1])/2
+      for(const sign of [-1,1]){
+        sash(0,mid+sign*(height-.047)/2,0,width,.047,.046)
+        sash(sign*(width-.046)/2,mid,0,.046,height-.094,.046)
+      }
+      const hand=(low?1:-1)*(width/2-.03),face=alongX&&id2!=="upperwindow"?1:-1
+      const gripY=id2.startsWith("door-")?1.06:mid
+      sash(hand,gripY,face*.038,.026,.076,.036,d.messing)
+      if(id2.startsWith("door-"))sash(hand+(low?-.052:.052),gripY,face*.065,.123,.021,.022,d.messing)
+      else sash(hand,gripY-.051,face*.065,.019,.123,.022,d.messing)
     }
-    if(id2.startsWith("glass-")){const ww=hi2[0]-lo2[0],hh2=hi2[1]-lo2[1],dd2=hi2[2]-lo2[2];rec.angle=alongX?.29:-.29; for(const side of [-1,1]) hingedMesh(alongX?.037:.04,hh2,alongX?.04:.037,d.kozijn||d.muur,cx-pivot.x+(alongX?side*ww/2:0),lo2[1]+hh2/2,cz-pivot.z+(alongX?0:side*dd2/2),group,id2);hingedMesh(.035,.18,.045,d.messing,cx-pivot.x+(alongX?ww/2-.04:-.045),1.31,cz-pivot.z+(alongX?.045:dd2/2-.04),group,id2)}
-    if (id2 === "upperwindow") hingedMesh(0.018, 0.075, 0.037, d.messing, lo2[0] + 0.043 - pivot.x, 1.63, cz - 0.028 - pivot.z, group, id2);
   }
   registerEffect("showerup", C, 0.54, 2.08, -4.31, true);
   function visibleInScene(mesh) {

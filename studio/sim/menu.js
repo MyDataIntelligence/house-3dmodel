@@ -53,7 +53,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,isGlass,windowI
   Object.keys(ctx.keys).forEach(k=>ctx.keys[k]=false)
   returnFocus=document.activeElement
   const part=data?.parts?.find(p=>hit.faceIndex*3>=p.first&&hit.faceIndex*3<p.first+p.count)
-  const fixedTitle=data?.divider?'Scheidingswand':data?.paint?'Muur':part?.name||data?.finish||data?.control||'Onderdeel'
+  const fixedTitle=data?.fixedRoom!=null?(data.fixedRoom===6?'Hobbykamerraam':'Vast glas'):data?.divider?'Scheidingswand':data?.paint?'Muur':part?.name||data?.finish||data?.control||'Onderdeel'
   const title=g?as[code]||code:String(fixedTitle).replace(/[.]\d{3}$/,'').replace(/[-_]/g,' '),head=document.createElement('div')
   head.textContent=title
   const size=document.createElement('small')
@@ -79,7 +79,8 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,isGlass,windowI
   const shop=hit?.object.userData.shop||g?.children.find(m=>m.userData.shop)?.userData.shop
   if(shop)add('Product bekijken','↗',()=>showFurnitureShop(shop))
   if(!g){
-   if(data.divider)add('Wand aanpassen','✎',()=>editWall(data.divider))
+   if(data.fixedRoom!=null)add('Raambekleding','✎',()=>windowInfo(data.fixedRoom))
+   else if(data.divider)add('Wand aanpassen','✎',()=>editWall(data.divider))
    else if(data.paint)add('Verf plannen','◐',()=>showWallPaint(hit.object),'use')
    else add('Onderdeel kleuren','◐',()=>inspect(hit))
   }else if(!visible){

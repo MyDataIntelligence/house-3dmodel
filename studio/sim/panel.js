@@ -130,14 +130,15 @@ function studioPanel(ctx,opts){
   }
   if(bt===4){
    const group=box(p,'div','glassChoices')
-   const keys={0:[28],1:[22,23,27],2:[37],3:[20],6:[9]}
+
    for(const [id,r] of home.sceneControls){
     if(r.level!==Se||!r.hinge||!home.visibleInScene(r.hinge))continue
-    if(Se===1?!id.startsWith('glass-'):!(id.startsWith('glass-')&&keys[et]?.some(k=>id.includes('window-'+k+'-')))&&!(et===6&&id==='door-0-9'))continue
-    const b=btn('Raam '+(group.children.length+1),()=>{toggle(id);Ht()},'item remote')
+    if(r.opening?.room!==et||id==='upperwindow')continue
+    const b=btn(r.opening.label,()=>{toggle(id);Ht()},'item remote')
     b.dataset.remote=id;box(b,'strong','',r.on?'Sluiten':'Openen');group.append(b)
    }
-   if(group.children.length)group.before(Object.assign(document.createElement('h3'),{textContent:'Ramen bedienen'}))
+   if(group.children.length)group.before(Object.assign(document.createElement('h3'),{textContent:'Te openen'}))
+   if(!group.children.length&&Se===0&&et===6)box(p,'small','','De draairichting is niet zichtbaar op de foto’s. Dit raam blijft voorlopig dicht.')
   }
   fold(p)
   if(bt===4)for(const d of p.querySelectorAll('details'))d.open=true

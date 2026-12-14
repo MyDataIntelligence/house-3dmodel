@@ -52,6 +52,23 @@ with sync_playwright() as playwright:
         page.keyboard.press('Escape')
         return text
     assert check('ctx.gpu') or os.getenv('ALLOW_SOFTWARE')
+    # Funda 00, 05, 07, 26 and the balcony arcs in 38/39. No general glass hinge.
+    assert check("""(()=>{
+      const keys=['glass-0-window-28-glas.001','glass-0-window-23-glas','upperwindow','door-0-37','door-0-20','door-1-4']
+      const swings=Array.from(ctx.home.sceneControls).filter(([id,r])=>id.startsWith('glass-')||r.opening)
+      if(swings.length!==keys.length||ctx.home.sceneControls.has('door-0-9'))return false
+      return keys.every((id,i)=>{
+        const r=ctx.home.sceneControls.get(id)
+        if(!r?.hinge)return false
+        r.meshes[0].geometry.computeBoundingBox();const bb=r.meshes[0].geometry.boundingBox
+        const center=bb.getCenter(r.hinge.position.clone()).sub(r.hinge.position)
+        const span=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)
+        const dx=(Math.cos(r.angle)-1)*center.x+Math.sin(r.angle)*center.z
+        const dz=(Math.cos(r.angle)-1)*center.z-Math.sin(r.angle)*center.x
+        return span<.85 && [-dx,dz,-dz,-dz,dx,dx][i]>.18
+      })
+    })()""")
+    assert check('ctx.home.layers[0].children.some(m=>m.userData.fixedRoom===1&&m.userData.parts.some(p=>p.name==="window 23 glas vast"))')
     # The living room preset looks at the sofa from about 2.6 metres away.
     assert page.locator('#tabs button').all_inner_texts()==['Ruimtes','Inrichten','Verbouwen','Omgeving']
     click('Rondlopen','#modes')
@@ -167,9 +184,17 @@ with sync_playwright() as playwright:
     assert not check('!!rest')
     print('measure, select, sleep',flush=True)
     tab('Raambekleding')
-    page.locator('article button.remote').first.click()
-    page.wait_for_timeout(1300)
-    assert check('[...ctx.home.sceneControls].some(([k,r])=>k.startsWith("glass-")&&r.hinge.rotation.y!==0)')
+    for room,expected in [('Slaapkamer','door-0-20'),('Keuken','door-0-37'),('Kantoor','door-1-4'),('Woonkamer','glass-0-window-28-glas.001'),('Eetkamer','glass-0-window-23-glas'),('Hobbykamer',None)]:
+        page.get_by_label('Ruimte met ramen').select_option(label=room)
+        controls=page.locator('article button.remote')
+        if not expected:
+            assert controls.count()==0
+            continue
+        assert controls.count()==1 and controls.get_attribute('data-remote')==expected
+        for opened in [True,False]:
+            controls.click()
+            page.wait_for_function('([id,on])=>{const r=inspectScene().ctx.home.sceneControls.get(id);return r.goal==null&&r.hinge.rotation.y===(on?r.angle:0)}',arg=[expected,opened])
+    print('window positions, fixed panes and balcony doors passed',flush=True)
     tab('Ruimtes')
     click('Boven','aside')
     tab('Verbouwen')

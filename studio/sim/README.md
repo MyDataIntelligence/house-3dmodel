@@ -49,3 +49,7 @@ Bij Zitten bepaalt de klikpositie je plek op de bank of de bedrand. Klik zittend
 ### Navigatie vanaf versie 47
 
 Ontwerpen opent het paneel met Ruimtes, Inrichten, Verbouwen en Omgeving. Inrichten bundelt meubels, kleuren en raambekleding. In Verbouwen staan de indeling, wanden, meetfunctie en routecontrole. Omgeving regelt daglicht, bewolking, uitzicht, kwaliteit en loopgedrag. De bewolking is een simulatie. Rondlopen klapt het paneel in. Via Meer kun je de camera op Volgen zetten. Planning opent de taken en de verflijst. Het vinkje onderaan geeft aan of het huidige ontwerp in deze browser is opgeslagen. Met Bestanden maak je een benoemde versie of exporteer je een kopie.
+
+### Raamindeling
+
+De webversie gebruikt glazing.js om afzonderlijke vleugels aan de modelopeningen te koppelen. Alleen de twee smalle ramen in de grote kamer (foto’s 00, 05 en 07) en het raam op de overloop (26) hebben een raamkruk en eigen draaipunt. De brede glasdelen en zijlichten blijven vast. Bij de hobbykamer is de werking niet zichtbaar en is openen uitgeschakeld. De drie balkondeuren volgen de draaibogen van plattegronden 38 en 39 en de beelden 03, 13 en 23. De tussenstijl van raam 23, profielmaten en maximale openingshoeken zijn geschat. Een eventuele kiepstand is niet af te leiden uit de foto’s.

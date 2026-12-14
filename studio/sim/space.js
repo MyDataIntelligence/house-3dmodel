@@ -56,6 +56,7 @@ function layoutGeometry(ctx,extras){
    blocks.push({id:divider,kind:'new',x:m.position.x,z:m.position.z,hx:width/2,hz:depth/2,c:Math.cos(m.rotation.y),s:Math.sin(m.rotation.y)})
    return
   }
+  if(part?.startsWith('fixedPane-'))return
   if(control==='pui'||part&&!/^(regalo|bed |vloer)/.test(part))add(m,divider||control||part,divider?'new':control?'slide':'wall')
  })
  for(const [id,r] of home.sceneControls){

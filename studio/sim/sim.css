@@ -272,3 +272,4 @@ body:has(#projectPlan[open]) #modes button:last-child{background:var(--pine);col
 @media(max-width:850px){
  body:not(.walk).collapsed:has(#tools.expanded) #cameraMode{display:flex;bottom:170px}
 }
+body:not(.collapsed):has(aside article[data-tab="4"]) .doorKey{display:none}

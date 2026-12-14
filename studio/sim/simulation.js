@@ -185,6 +185,13 @@ function installSimulation(ctx){
  }
  function walk(dest,dir,ramp){
   if(inspector.opened())inspector.restore()
+  const fixed=hit.object.userData.fixedRoom
+  if(fixed!=null){
+   Wn(fixed===6?'Raamwerking onbekend':'Vast glas')
+   if(!document.body.classList.contains('collapsed'))windowInfo(fixed)
+   else if(!rest)hud.replaceChildren(btn('Raambekleding',()=>windowInfo(fixed)))
+   return true
+  }
   const radius=pref.diameter/200,initial=eye.clone(),all=obstacles()
   entry.contact(dest)
   if(pref.auto)for(const o of all){
@@ -297,9 +304,9 @@ function installSimulation(ctx){
   remote()
   redraw()
  }
- const isGlass=id=>id?.startsWith('glass-')||id==='door-0-9'
+ const isGlass=id=>id?.startsWith('glass-')
  function windowInfo(id){
-  et=Se?0:id==='door-0-9'?6:id.includes('window-28-')?0:id.includes('window-20-')?3:id.includes('window-37-')?2:1
+  et=typeof id==='number'?id:home.sceneControls.get(id).opening.room
   hud.replaceChildren();openTab(4)
  }
  function interact(m,hit){
@@ -339,7 +346,7 @@ function installSimulation(ctx){
  }
  function pick(ray){
   const meshes=[]
-  home.layers[Se].traverseVisible(m=>{if(m.isMesh&&!m.userData.mask&&(picking||!m.material.transparent||m.userData.control||m.userData.part?.startsWith('vloer')))meshes.push(m)})
+  home.layers[Se].traverseVisible(m=>{if(m.isMesh&&!m.userData.mask&&(picking||ctx.walk&&m.userData.fixedRoom!=null||!m.material.transparent||m.userData.control||m.userData.part?.startsWith('vloer')))meshes.push(m)})
   return ray.intersectObjects(meshes,false)[0]
  }
  const menu=furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,isGlass,windowInfo,editWall:id=>{chosen=id;openTab(6)}})
@@ -358,6 +365,13 @@ function installSimulation(ctx){
    return inspect(hit)
   }
   if(inspector.opened())inspector.restore()
+  const fixed=hit.object.userData.fixedRoom
+  if(fixed!=null){
+   Wn(fixed===6?'Raamwerking onbekend':'Vast glas')
+   if(!document.body.classList.contains('collapsed'))windowInfo(fixed)
+   else if(!rest)hud.replaceChildren(btn('Raambekleding',()=>windowInfo(fixed)))
+   return true
+  }
   if(!ctx.walk&&bt!==6){
    if(hit.object.userData.divider){chosen=hit.object.userData.divider;openTab(6);return true}
    if(isGlass(hit.object.userData.control)){windowInfo(hit.object.userData.control);return true}
