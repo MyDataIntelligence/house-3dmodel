@@ -46,6 +46,15 @@ with sync_playwright() as playwright:
         page.keyboard.press('Escape')
         return text
     assert check('ctx.gpu') or os.getenv('ALLOW_SOFTWARE')
+    # The living room preset looks at the sofa from about 2.6 metres away.
+    click('Rondlopen')
+    page.wait_for_timeout(650)
+    page.locator('#stage canvas').click(position={'x':386,'y':545})
+    assert int(page.locator('.simHint').inner_text().split()[-2]) > 145
+    click('Zitten')
+    assert check("rest.id==='0-regalo'")
+    click('Opstaan')
+    click('3D-model')
     baseline=report()
     assert 'Woonkamer' in baseline and 'Bed links' in baseline and 'ruim' in baseline
     click('Studio')

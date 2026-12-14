@@ -21,12 +21,12 @@ function passageAssistant(ctx,button,getDoors,toggle,tone){
   }else close(r)
  }
  function nearest(){
-  const {doors,reach}=getDoors()
+  const {doors}=getDoors()
   let best,score=Infinity
   for(const d of doors){
    if(!isDoor(d.id))continue
    const gap=distance(d)
-   if(gap>Math.min(reach,1.15))continue
+   if(gap>1.15)continue
    const p=d.pose(0),front=(p.x-ctx.eye.x)*Math.sin(ctx.yaw)-(p.z-ctx.eye.z)*Math.cos(ctx.yaw)
    const cost=gap-(d.r.on?.3:0)-(d.r.wait?.45:0)-Math.max(0,front)*.1
    if(cost<score){score=cost;best=d}

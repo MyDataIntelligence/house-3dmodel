@@ -1,7 +1,7 @@
 // Adapter to the existing Woonstudio scene. World coordinates use X,Z for the plan.
 function installSimulation(ctx){
  const {home,eye,scene,renderer,canvas,sun,redraw,inside}=ctx
- const pref={quality:1,hour:14,height:190,diameter:48,auto:true,sound:false,reach:145,...JSON.parse(localStorage.getItem('sw115.sim')||'{}')}
+ const pref={quality:1,hour:14,height:190,diameter:48,auto:true,sound:false,...JSON.parse(localStorage.getItem('sw115.sim')||'{}')}
  const persist=()=>localStorage.setItem('sw115.sim',JSON.stringify(pref))
  let world={blocks:[],doors:[]},rest,measure=false,points=[],chosen='',activeWall,clock=0,steps=0,audio,route=[],lastLevel=-1,lastMode=-1
  const $=s=>document.querySelector(s),clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -116,7 +116,7 @@ function installSimulation(ctx){
  const doorKey=btn('Deur openen',()=>{},'doorKey')
  doorKey.hidden=true
  $('main').append(doorKey)
- const entry=passageAssistant(ctx,doorKey,()=>({doors:world.doors,radius:pref.diameter/200,reach:pref.reach/100,auto:pref.auto}),toggle,tone)
+ const entry=passageAssistant(ctx,doorKey,()=>({doors:world.doors,radius:pref.diameter/200,auto:pref.auto}),toggle,tone)
  function obstacles(){return world.blocks.concat(world.doors.map(entry.barrier).filter(Boolean))}
  function free(x,z){return !obstacles().some(o=>clearance(o,x,z)<pref.diameter/200)}
  function ground(x,z){
@@ -261,12 +261,10 @@ function installSimulation(ctx){
   const {control,paint,shop,divider}=m.userData
   const edge=g?world.blocks.filter(b=>b.id===g.name).map(b=>Math.max(0,clearance(b,eye.x,eye.z))):[]
   const distance=Math.min(eye.distanceTo(hit.point),...edge)
-  const act=fn=>()=>distance<=pref.reach/100?fn():Wn('Kom dichterbij · bereik '+pref.reach+' cm')
   hud.replaceChildren()
   if(divider){chosen=divider;openTab(6);return true}
   if(control){
-   if(entry.isDoor(control)&&world.doors.some(d=>d.id===control&&clearance(d.pose(0),eye.x,eye.z)<pref.reach/100))toggle(control)
-   else act(()=>toggle(control))()
+   toggle(control)
    if(!Ts()&&!document.body.classList.contains('collapsed')){
     if(control.startsWith('glass-')){
      const room=Se?0:control.includes('window-28-')?0:control.includes('window-20-')?3:control.includes('window-37-')?2:1
@@ -288,8 +286,8 @@ function installSimulation(ctx){
    if(!g.userData.current&&!Ts()&&!document.body.classList.contains('collapsed'))qc(g.name)
    const code=g.userData.code
    if(/^(regalo|leesfauteuil|fauteuil|bed|logeerbed|werkstoel|domaso|haakstoel|haakkruk|loungebank|tuinstoel|schoenenbank)/.test(code)){
-    hud.append(btn('Zitten',act(()=>sit(g.name)),'primary'))
-    if(/bed|regalo/.test(code))hud.append(btn('Liggen',act(()=>sit(g.name,true))))
+    hud.append(btn('Zitten',()=>sit(g.name),'primary'))
+    if(/bed|regalo/.test(code))hud.append(btn('Liggen',()=>sit(g.name,true)))
    }
    if(!g.userData.current)hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
   }
@@ -461,7 +459,7 @@ function installSimulation(ctx){
   p.append(btn('Test mijn inrichting',report,'field primary'),btn('Afstand meten',tape))
   box(p,'h3','','Rondlopen')
   if(!ctx.walk)p.append(btn('Start in '+oa(et),()=>cn(et)))
-  for(const [label,key,min,max] of [['Lengte','height',140,210],['Breedte','diameter',34,84],['Reikafstand','reach',60,250]])
+  for(const [label,key,min,max] of [['Lengte','height',140,210],['Breedte','diameter',34,84]])
    slider(p,label,pref[key],min,max,' cm',v=>{pref[key]=v;persist();settle();redraw()})
   for(const [label,key] of [['Deuren automatisch openen','auto'],['Voetstappen en deuren','sound']]){
    const el=box(box(p,'label','',label),'input');el.type='checkbox';el.checked=pref[key]

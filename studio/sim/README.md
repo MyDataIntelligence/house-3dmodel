@@ -15,9 +15,9 @@ De simulator gebruikt de daadwerkelijk gepubliceerde woning uit versie 39, inclu
 - base bevat de statische bestanden en het woningmodel van versie 39. De 44 bestaande foto's komen uit ../public/media.
 - space.js bepaalt grondvlakken en doorzoekbare ruimte. simulation.js bevat de koppeling met de scène, beweging, interacties, metingen, verlichting en de controle van routes. sim.css verzorgt het paneel op groot en klein scherm.
 - build.mjs voegt de twee uitbreidingen vóór de bestaande runtime samen in één ES-module. Houd de lokale namen in de adapters gescheiden van die van de runtime.
-- De bestaande ontwerpen blijven beschikbaar in dezelfde browser. Nieuwe wanden staan in structures in het ontwerp. Lengte, bereik, geluid en beeldkwaliteit staan apart in sw115.sim.
+- De bestaande ontwerpen blijven beschikbaar in dezelfde browser. Nieuwe wanden staan in structures in het ontwerp. Lengte, breedte, geluid en beeldkwaliteit staan apart in sw115.sim.
 - Beleven geeft toegang tot het rapport per verdieping. Kies een regel om de route op de kaart af te spelen. Gebruik de schuif voor lichaamsbreedte om een bredere doorgang te testen. Het rapport toont de route in de actuele opstelling en vergelijkt die met 20 cm extra breedte.
-- Tik bij Rondlopen op een meubel, raam of deur of gebruik E. Slapen verzet de gesimuleerde klok. Esc annuleert een meting of laat je opstaan.
+- Tik bij Rondlopen op een zichtbaar meubel, raam of deur of gebruik E. Hiervoor geldt geen maximale afstand. Slapen verzet de gesimuleerde klok. Esc annuleert een meting of laat je opstaan.
 - Kies Bouwen en klik op een recht wanddeel of maak een nieuwe scheidingswand. Buitenmuren en afzonderlijke afwerklagen zijn niet ontworpen om te verbouwen. De editor controleert de constructie niet.
 
 ## Grenzen van de simulatie
