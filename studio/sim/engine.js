@@ -14423,11 +14423,24 @@ async function z_(i, e, t) {
     return q.setFromCamera(new pe((B.clientX - O.left) / O.width * 2 - 1, 1 - (B.clientY - O.top) / O.height * 2), l), q.ray.intersectPlane(G, new Cn());
   }
   let shopPointer = null;
+  function cancelPointer(){
+    const id=v?.id??shopPointer?.id; v=null; shopPointer=null; c.enabled=!A;
+    if(id!=null&&o.hasPointerCapture(id))o.releasePointerCapture(id);
+  }
+  o.addEventListener("lostpointercapture",B=>{if(v?.id===B.pointerId||shopPointer?.id===B.pointerId)cancelPointer()});
+  window.addEventListener("blur",cancelPointer);
   o.addEventListener("pointerdown", (B) => {
     if (B.button !== 0 || v) return;
     shopPointer = { id: B.pointerId, x: B.clientX, y: B.clientY };
-    const O = ye(B), X = E||sim.measuring()||sim.picking() ? null : q.intersectObjects(Object.values(f.items).filter((j) => j.visible && !j.userData.current && j.userData.l === S && j.parent.visible), true)[0]?.object.parent;
-    !A && !X || (c.enabled = false, o.setPointerCapture(B.pointerId), v = { x: B.clientX, y: B.clientY, p: O, hit: X, id: B.pointerId, angle: L, pitch: U });
+    const O = ye(B);
+    let X=null;
+    if(!A&&!E&&!sim.measuring()&&!sim.picking()){
+      const candidates=Object.values(f.items).filter(j=>f.visibleInScene(j)&&!j.userData.current&&j.userData.l===S);
+      let hit=q.intersectObjects(candidates,true).find(h=>f.visibleInScene(h.object))?.object;
+      while(hit&&!candidates.includes(hit))hit=hit.parent;
+      X=hit||null;
+    }
+    if(A||X){c.enabled=false;o.setPointerCapture(B.pointerId);v={x:B.clientX,y:B.clientY,p:O,hit:X,id:B.pointerId,angle:L,pitch:U};}
   }, true), o.onpointermove = (B) => {
     if (v?.id !== B.pointerId) return;
     const O = B.clientX - v.x, X = B.clientY - v.y;
@@ -14441,11 +14454,7 @@ async function z_(i, e, t) {
     }
     ae();
   }, o.onpointercancel = (B) => {
-    if (shopPointer?.id === B.pointerId) shopPointer = null;
-    if (v?.id === B.pointerId) {
-      v = null;
-      c.enabled = !A;
-    }
+    if(v?.id===B.pointerId||shopPointer?.id===B.pointerId)cancelPointer();
   };
   o.onpointerup = (B) => {
     const tap = shopPointer;
@@ -14572,12 +14581,23 @@ async function z_(i, e, t) {
   }
   sim=installSimulation({home:f,scene:a,views:d.views,renderer:s,gpu:!!r,sun:h,eye:k,camera:l,canvas:o,inside:re,redraw:ae,keys:H,ray:q,person:g,
     get yaw(){return L},get floor(){return S},get walk(){return A},get stairs(){return stair},get cut(){return A?3:R},
-    cancelDrag(){v=null;shopPointer=null;c.enabled=!A},turn(y,pitch){L=y;U=pitch},refresh:()=>{I=true}
+    cancelDrag:cancelPointer,turn(y,pitch){L=y;U=pitch},refresh:()=>{I=true}
   })
-  let it = 0;
+  let it = performance.now(), frameError="";
   function P(B) {
-    const O = Math.min(0.06, (B - it) / 1e3);
-    sim.tick(O,B);if (it = B, A && !document.querySelector("dialog[open]") && Ze(O), C===3&&g.animate(O,D!==0,stair,sim.pose(),sim.height())&&(I=true), f.stepEffects(B / 1e3) && (I = true), I) {
+    requestAnimationFrame(P);
+    const O = Math.max(0,Math.min(0.06,(B-it)/1e3));it=B;
+    try {
+      sim.tick(O,B);
+      if(A&&!document.querySelector("dialog[open]"))Ze(O);
+      if(C===3&&g.animate(O,D!==0,stair,sim.pose(),sim.height()))I=true;
+      if(f.stepEffects(B/1e3))I=true;
+      frameError="";
+    } catch(error) {
+      Object.keys(H).forEach(key=>H[key]=false);D=0;
+      if(frameError!==String(error)){frameError=String(error);console.error("Simulator input:",error);Wn("Beweging onderbroken · probeer opnieuw");}
+    }
+    if(I) {
       if (A) {
         g.visible=false;
         l.position.copy(k)
@@ -14595,7 +14615,6 @@ async function z_(i, e, t) {
       }
       w?.update(), s.render(a, l), I = false;
     }
-    requestAnimationFrame(P);
   }
   return requestAnimationFrame(P), { sim, gpu: !!r, home: f, apply: qe, visit: Xe, reset: fe, inside: re, select(B) {
     w && (a.remove(w), w.dispose(), w = null), B && f.items[B]?.visible && f.visibleInScene(f.items[B]) && (w = new Rf(f.items[B], 1542250), a.add(w)), ae();
