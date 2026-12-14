@@ -114,7 +114,7 @@ export async function viewer(stage,onPick,onMove){
   level=l;mode=m;walk=m>=2
   terrace=l===2&&!!state.terrace&&!stack
   kitchenPassage=l===0&&!!state.openKitchen
-  home.apply(state,l,walk,stacked?3:mode===1?.37:cut)
+  home.apply(state,l,walk,stacked?3:cut)
   home.layers[2].visible=l===2&&!!state.terrace
   rooftop.visible=l===2
   photos.views.visible=!!gl&&walk&&l<2&&state.photos!==false
@@ -195,7 +195,7 @@ export async function viewer(stage,onPick,onMove){
   if(!walk&&hit){if(moved)onMove(hit);onPick(hit.name)}
  }
  window.addEventListener('keydown',e=>{
-  if(!walk||document.querySelector('dialog[open]')||e.target.matches('input,select'))return
+  if(!walk||document.querySelector('dialog[open]')||e.target?.matches?.('input,select,textarea,[contenteditable=true]'))return
   const k=e.key.toLowerCase();if(k.startsWith('arrow'))e.preventDefault();keys[k]=true
  })
  window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false)
@@ -213,21 +213,45 @@ export async function viewer(stage,onPick,onMove){
   }
   return wallRay.intersectObjects(visible,false)[0]?.distance??limit
  }
+ // Substeps and axis sliding prevent getting stuck on corners or doorway edges.
+ function canStep(from,dx,dz){
+  const length=Math.hypot(dx,dz)
+  if(length<1e-8)return false
+  const dir=new V(dx/length,0,dz/length)
+  const dest=from.clone().add(new V(dx,0,dz))
+  const valid=inside(dest.x,dest.z)||level!==2&&[.08,.16,.24,.32,.40,.48].some(t=>inside(dest.x+dir.x*t,dest.z+dir.z*t))
+  if(!valid)return false
+  const visible=home.obstacles.filter(o=>o.visible&&o.parent.visible)
+  for(const height of [.25,1.05,1.55]){
+   for(const offset of [0,-.085,.085]){
+    const origin=from.clone().add(new V(-dir.z*offset,height-from.y,dir.x*offset))
+    wallRay.set(origin,dir);wallRay.far=length+.075
+    if(wallRay.intersectObjects(visible,false).length)return false
+   }
+  }
+  return true
+ }
  function move(dt){
   const down=(a,b)=>Number(!!(keys[a]||keys[b]))
   const turn=down('arrowright')-down('arrowleft')
   if(turn){angle+=turn*dt*1.65;redraw()}
   const f=down('w','arrowup')-down('s','arrowdown'),s=down('d')-down('a')
+  let moved=false
   if(f||s){
    const dir=new V(Math.sin(angle)*f+Math.cos(angle)*s,0,-Math.cos(angle)*f+Math.sin(angle)*s).normalize()
-   const dest=eye.clone().addScaledVector(dir,dt*1.75)
-   if(distance(dir,.22)>=.22&&(inside(dest.x,dest.z)||level!==2&&[.12,.24,.36,.48].some(t=>inside(dest.x+dir.x*t,dest.z+dir.z*t)))){
-    eye.copy(dest);step+=dt*8
+   const count=Math.max(1,Math.ceil(dt*1.75/.04)),dx=dir.x*dt*1.75/count,dz=dir.z*dt*1.75/count
+   for(let i=0;i<count;i++){
+    if(canStep(eye,dx,dz)){eye.x+=dx;eye.z+=dz;moved=true}
+    else{
+     if(canStep(eye,dx,0)){eye.x+=dx;moved=true}
+     if(canStep(eye,0,dz)){eye.z+=dz;moved=true}
+    }
    }
-   redraw()
-  }else if(step){step=0;redraw()}
+   if(moved){step+=dt*8;redraw()}
+  }
+  if(!moved&&step){step=0;redraw()}
  }
- let last=0
+ let last=performance.now()
  function frame(now){
   const dt=Math.min(.06,(now-last)/1000);last=now
   if(walk)move(dt)
