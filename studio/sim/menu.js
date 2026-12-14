@@ -3,7 +3,12 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
  const {canvas,home}=ctx
  const menu=document.createElement('div')
  menu.id='objectMenu';menu.hidden=true;menu.setAttribute('role','menu')
+ // A missing stylesheet must never let this overlay shrink the flex layout.
+ menu.style.position='fixed'
  document.body.append(menu)
+ if(getComputedStyle(menu).zIndex==='auto'){
+  Object.assign(menu.style,{zIndex:'20',width:'min(272px, 94vw)',maxHeight:'calc(100dvh - 16px)',overflow:'auto',background:'#fffdf8',borderRadius:'16px',padding:'8px',boxShadow:'0 8px 32px #132b2140'})
+ }
  let timer,press=null,returnFocus
  function close(){
   if(menu.hidden)return
@@ -13,6 +18,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
  function add(title,icon,fn,style=''){
   const button=btn(title,()=>{close();fn()},style)
   button.setAttribute('role','menuitem')
+  if(menu.style.zIndex)Object.assign(button.style,{display:'flex',alignItems:'center',gap:'10px',width:'100%'})
   const glyph=document.createElement('span')
   glyph.setAttribute('aria-hidden','true')
   const paths={

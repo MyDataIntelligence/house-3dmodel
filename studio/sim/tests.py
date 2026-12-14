@@ -53,7 +53,9 @@ with sync_playwright() as playwright:
     assert int(page.locator('.simHint').inner_text().split()[-2]) > 145
     canvas=page.locator('#stage canvas')
     pos={'x':386,'y':545}
+    before=canvas.bounding_box()
     canvas.click(position=pos,button='right')
+    assert canvas.bounding_box()==before
     menu=page.locator('#objectMenu')
     assert menu.get_attribute('aria-label')=='Hoekbank Regalo'
     menu.get_by_text('Dupliceren').click()
