@@ -203,7 +203,7 @@ body:has(#inspectPart:not([hidden])) .doorKey,body:has(.simHud:not(:empty)) .doo
 #tools .moreTools,#tools #wall-paint-open{font-size:13px;font-weight:600;min-height:36px;padding:8px 10px}
 #tools #wall-paint-open{background:var(--pine);color:white;order:-1}
 #tools .moreTools[aria-expanded=true]{background:#e5eee7}
-#tools:not(.expanded)>button:not(.moreTools,#wall-paint-open,.hub,.detailPick.active),
+#tools:not(.expanded)>button:not(.moreTools,#cut,#wall-paint-open,.hub,.detailPick.active),
 body:not(.collapsed) #tools .hub,
 body:not(.collapsed) #tray,
 body:not(.collapsed):has(aside .floorButtons) #level,
