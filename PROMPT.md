@@ -1,6 +1,6 @@
 # Maak je eigen interactieve woning in 3D
 
-Kopieer het hele tekstblok hieronder naar een AI-codeeragent die bestanden kan maken, websites kan bekijken en een browser kan testen. Geef de agent een lege projectmap en, als je toegang hebt, deze repository als voorbeeld. Je kunt starten met alleen een Funda-link. Foto’s van je eigen meubels kun je later toevoegen.
+Kopieer het hele tekstblok hieronder naar een AI-codeeragent die bestanden kan maken, websites kan bekijken een browser kan testen en toegang heeft tot ChatGPT Sites. Geef de agent een lege projectmap en, als je toegang hebt, deze repository als voorbeeld. Je kunt starten met alleen een Funda-link. Foto’s van je eigen meubels kun je later toevoegen.
 
 **Al in een codeeragent met deze repo geopend?** Typ dan “Volg PROMPT.md voor mijn eigen woning. Begin met de eerste vraag.”
 
@@ -10,7 +10,7 @@ Kopieer het hele tekstblok hieronder naar een AI-codeeragent die bestanden kan m
 Bouw voor mij een interactieve, Nederlandstalige 3D-webapp van mijn eigen woning.
 Gebruik Woonstudio als functioneel voorbeeld. Ik wil er op mijn computer en
 telefoon doorheen kunnen lopen, mijn echte meubels neerzetten en verbouwingen
-voorbereiden. Lever werkende software en test die zelf.
+voorbereiden. Bouw en test de app en host hem privé op ChatGPT Sites.
 
 BEGIN HET GESPREK
 
@@ -145,8 +145,9 @@ Planning
 
 Sla automatisch op met een zichtbare opslagstatus. Ondersteun ongedaan
 maken, opnieuw uitvoeren en export/import van een ontwerp. Maak duidelijk
-of gegevens alleen lokaal staan. Publiceer geen woninggegevens of foto’s
-en overschrijf geen bestaande repository zonder mijn toestemming.
+of gegevens alleen lokaal staan. Gebruik alleen materiaal dat ik mag gebruiken.
+Deel mijn woninggegevens of foto’s niet openbaar en overschrijf geen
+bestaande repository zonder mijn toestemming.
 
 Start de app zelf. Gebruik bij de voorbeeldrepo vanuit studio de commando’s
 npm ci, npm run build en npm test. Voor de browsertests zijn Python,
@@ -160,7 +161,26 @@ plekken, een kleur toepassen, een taak plannen, Nu/Plan, herladen en een
 export opnieuw openen. Vergelijk screenshots met de bronfoto’s, herstel
 fouten en test opnieuw.
 
-Lever de werkende app, broncode, woningdata, startinstructies, enkele
+6. HOST DE APP OP CHATGPT SITES
+
+Publiceer de geteste productieversie op ChatGPT Sites. Gebruik een eigen
+site voor mijn woning. Gebruik bij vervolgaanpassingen dezelfde site en URL.
+Laat de voorbeeldsite ongemoeid. Houd de toegang standaard privé voor mij.
+Maak de site alleen openbaar of voeg anderen toe als ik dat expliciet vraag.
+Gebruik een neutrale sitenaam zonder adres. Neem alleen de bestanden mee die
+de app nodig heeft. Laat privébronbestanden en toegangssleutels buiten de build.
+
+Controleer na publicatie de status en de toegangsinstellingen. Open de
+gepubliceerde URL en controleer of het model, de beelden en de bediening
+werken. Test ook het bewaren en herladen van een wijziging. Herstel fouten,
+publiceer opnieuw en herhaal de controle.
+
+Als ChatGPT Sites of privépublicatie niet beschikbaar is, lever dan een
+downloadbare productiebuild met startinstructies. Meld wat de publicatie
+verhindert. Gebruik geen andere host zonder mijn toestemming.
+
+Begin je oplevering met de gecontroleerde ChatGPT Sites-link als die er is.
+Lever daarnaast de broncode, woningdata, startinstructies, enkele
 screenshots en een beknopt testverslag. Geef aan wat nog geschat is,
 welke functies nog ontbreken en welke gerichte foto of meting het
 model het meest zou verbeteren. Geef alleen een live link als de app
