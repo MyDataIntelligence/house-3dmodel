@@ -73,6 +73,18 @@ with sync_playwright() as playwright:
     assert page.locator('#tabs button').all_inner_texts()==['Ruimtes','Inrichten','Verbouwen','Omgeving']
     click('Rondlopen','#modes')
     assert not page.locator('aside').is_visible()
+    # Walking must not run click-only window handling (undefined hit).
+    start = check('[eye.x, eye.y, eye.z]')
+    for key in ('w','a','s','d'):
+        page.keyboard.down(key)
+        page.wait_for_timeout(250)
+        page.keyboard.up(key)
+        if check('Math.hypot(eye.x-'+str(start[0])+',eye.z-'+str(start[2])+') > .02'):
+            break
+    else:
+        raise AssertionError('WASD did not move the visitor')
+    assert not errors, errors
+    page.evaluate('(p)=>{const {ctx,eye}=inspectScene();eye.set(...p);ctx.redraw()}',start)
     page.click('#edit')
     page.wait_for_timeout(650)
     page.locator('#stage canvas').click(position={'x':386,'y':545})
