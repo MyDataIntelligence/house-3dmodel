@@ -199,3 +199,23 @@ body:has(#inspectPart:not([hidden])) .doorKey,body:has(.simHud:not(:empty)) .doo
 @media(min-width:950px){#wall-paint{margin:auto 18px auto auto;max-height:93dvh;width:410px}}
 @media(max-width:600px){#projectPlan,#wall-paint{padding:14px}#wall-paint .wall-buttons:last-child{bottom:-14px}.planRow button{padding:8px}#objectMenu button{min-height:43px}}
 #objectMenu button span{display:grid;place-items:center;height:26px}
+/* Each shortcut has one visible home. Keep secondary controls available under Meer. */
+#tools .moreTools,#tools #wall-paint-open{font-size:13px;font-weight:600;min-height:36px;padding:8px 10px}
+#tools #wall-paint-open{background:var(--pine);color:white;order:-1}
+#tools .moreTools[aria-expanded=true]{background:#e5eee7}
+#tools:not(.expanded)>button:not(.moreTools,#wall-paint-open,.hub,.detailPick.active),
+body:not(.collapsed) #tools .hub,
+body:not(.collapsed) #tray,
+body:not(.collapsed):has(aside .floorButtons) #level,
+body:not(.collapsed):has(aside .objectCard) .contextLine,
+body:not(.collapsed):has(aside .floorButtons) .contextLine,
+body:not(:has(#tools.expanded)) #quick{display:none!important}
+@media(pointer:fine){body:not(:has(#tools.expanded)) #pad{display:none}}
+@media(min-width:851px) and (min-height:601px){
+ body:not(.collapsed):not(:has(#tools.expanded)) .simHud{bottom:24px}
+ body:not(.collapsed):not(:has(#tools.expanded)) .simHint{bottom:81px}
+ body:not(.collapsed):not(:has(#tools.expanded)) .doorKey{bottom:81px}
+}
+aside .objectCard{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;padding:9px 10px}
+aside .objectCard .itemActions{font-size:12px;white-space:nowrap;margin:0;padding:7px 10px}
+#tools.expanded{z-index:5}

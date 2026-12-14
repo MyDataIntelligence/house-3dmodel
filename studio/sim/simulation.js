@@ -29,7 +29,25 @@ function installSimulation(ctx){
   return ok
  }
  const hub=btn('Beleven',()=>openTab(5),'hub')
- $('#tools').prepend(hub)
+ const tools=$('#tools')
+ tools.prepend(hub)
+ const more=btn('Meer',()=>expand(!tools.classList.contains('expanded')),'moreTools')
+ function expand(on){
+  tools.classList.toggle('expanded',on)
+  more.setAttribute('aria-expanded',String(on))
+  more.textContent=on?'Minder':'Meer'
+  if(!on)tools.scrollTop=0
+ }
+ more.title='Extra bediening en snelkoppelingen'
+ tools.prepend(more,$('#wall-paint-open'))
+ expand(false)
+ document.addEventListener('pointerdown',e=>{
+  if(tools.classList.contains('expanded')&&!tools.contains(e.target)&&!e.target.closest('#quick,#pad'))expand(false)
+ },true)
+ tools.addEventListener('click',e=>{
+  if(!e.target.closest('.moreTools,#plus,#minus,#cut'))expand(false)
+ })
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)})
  const shortcuts=box($('aside section'),'div','contextLine')
  function openTab(i){bt=i;Lt='';Yn(false);Ht()}
  const make=(parent,x,y,z,w,h,d,color)=>{
@@ -312,7 +330,7 @@ function installSimulation(ctx){
     hud.append(btn('Zitten',()=>sit(g.name,false,hit.point),'primary'))
     if(/bed|regalo/.test(code))hud.append(btn('Liggen',()=>sit(g.name,true,hit.point)))
    }
-   if(!g.userData.current)hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
+   if(!g.userData.current&&(Ts()||document.body.classList.contains('collapsed')))hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
   }
   if(shop)hud.append(btn('Product',()=>showFurnitureShop(shop)))
   hud.append(btn('Kleur',()=>inspect(hit)))
@@ -530,8 +548,13 @@ function installSimulation(ctx){
      card.append(document.createTextNode(''));updateDims()
      p.querySelectorAll('input[type=range]').forEach(n=>n.addEventListener('input',updateDims))
      title.after(card)
-     const shop=selected.children.find(m=>m.userData.shop)?.userData.shop
-     if(shop)card.append(btn('Product bekijken',()=>showFurnitureShop(shop)))
+     const actions=btn('Acties ⋯',()=>{
+      const rect=actions.getBoundingClientRect()
+      menu.show(selected,null,rect.left-5,rect.bottom)
+     },'itemActions')
+     actions.setAttribute('aria-haspopup','menu')
+     actions.setAttribute('aria-controls','objectMenu')
+     card.append(actions)
     }
    }
    const first=p.querySelector('button.item')

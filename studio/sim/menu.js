@@ -88,7 +88,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
   }else{
    const change=fn=>{leave();Lt=id;bt=2;vt(fn)}
    add('Verplaatsen en maten','✥',()=>qc(id))
-   if(hit)add('Onderdeel kleuren','◐',()=>inspect(hit))
+   add('Onderdeel kleuren','◐',()=>hit?inspect(hit):document.querySelector('.detailPick').click())
    add('Hele meubel kleuren','●',()=>{qc(id);const el=document.querySelector('aside [aria-label="Eigen kleur"]');el?.scrollIntoView({block:'center'});el?.click()})
    add('90° draaien','↻',()=>change(()=>{const obj=Y.objects[id]??={};obj.r=((obj.r||0)+270)%360-180}))
    add('Dupliceren','⧉',()=>{

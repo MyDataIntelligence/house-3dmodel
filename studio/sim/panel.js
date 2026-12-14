@@ -91,19 +91,9 @@ function studioPanel(ctx,opts){
     p.prepend(levels,heading,tiles)
    }
   }
-  if(bt===2&&Lt){
-   const g=home.items[Lt]
-   if(g&&!g.userData.current&&p.querySelector('.objectCard')){
-    const card=p.querySelector('.objectCard')
-    const row=box(card,'div','cardActions')
-    row.append(btn('Onderdeel kleuren',()=>{if(Ts())Yn(true);selectPart(true)},''),btn('Draai 90°',()=>vt(()=>{
-     const obj=Y.objects[Lt]??={};obj.r=((obj.r||0)+270)%360-180
-    }),'')) 
-   }
-  }
   if(bt===1){
    const b=btn('Kies een kleur in het model',()=>{if(Ts())Yn(true);selectPart(true)},'field primary')
-   p.prepend(b,btn('Verf en planning',()=>openPlanner(),'field'))
+   p.prepend(b)
   }
   if(bt===4){
    const group=box(p,'div','glassChoices')
