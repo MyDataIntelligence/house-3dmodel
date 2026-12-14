@@ -14391,7 +14391,7 @@ async function z_(i, e, t) {
   }
   let sim; function qe(B, O, X, j) {
     const se = nn(B), ne = O === 2 && X === 0 && !!se.stack, le = !!se.street && O === 2 && X === 0 && !!r, Oe = T !== le || S !== O || C !== X || !x || E !== ne;
-    T = le, E = ne, S = O, C = X, A = X >= 2, p = O === 2 && !!se.terrace && !ne, m = O === 0 && !!se.openKitchen, f.apply(se, O, A, E ? 3 : C === 1 ? 0.37 : R), f.layers[2].visible = O === 2 && !!se.terrace, _.visible = O === 2, d.views.visible = !!r && A && O < 2 && se.photos !== false, d.views.position.y = O === 1 ? -2.25 : 0, d.art.visible = false, d.facade.visible = T, d.views.visible && (f.layers[3].visible = false);
+    T = le, E = ne, S = O, C = X, A = X >= 2, p = O === 2 && !!se.terrace && !ne, m = O === 0 && !!se.openKitchen, f.apply(se, O, A, E ? 3 : R), f.layers[2].visible = O === 2 && !!se.terrace, _.visible = O === 2, d.views.visible = !!r && A && O < 2 && se.photos !== false, d.views.position.y = O === 1 ? -2.25 : 0, d.art.visible = false, d.facade.visible = T, d.views.visible && (f.layers[3].visible = false);
     for (let Ne = 0; Ne < 2; Ne++) f.layers[Ne].position.y = E ? Ne === 0 ? -5.83 : -3.06 : 0, E && (f.layers[Ne].visible = true);
     u.position.y = T ? -16.23 : E ? -6.02 : -0.35, g.visible = X === 3, u.visible = !A, c.enabled = !A, c.enableRotate = C === 0, a.background = A ? new Je("#c3dfec") : null, a.fog = A ? new va(14279910, 0.012) : null, Oe && (a.updateMatrixWorld(true), Xe(j), l.fov = A ? 76 : 36, l.updateProjectionMatrix(), fe()), ae();
     sim?.sync(Oe);
@@ -14571,7 +14571,7 @@ async function z_(i, e, t) {
     } else D && (D = 0, ae());
   }
   sim=installSimulation({home:f,scene:a,views:d.views,renderer:s,gpu:!!r,sun:h,eye:k,camera:l,canvas:o,inside:re,redraw:ae,keys:H,ray:q,person:g,
-    get yaw(){return L},get floor(){return S},get walk(){return A},get stairs(){return stair},get cut(){return A?3:C===1?.37:R},
+    get yaw(){return L},get floor(){return S},get walk(){return A},get stairs(){return stair},get cut(){return A?3:R},
     cancelDrag(){v=null;shopPointer=null;c.enabled=!A},turn(y,pitch){L=y;U=pitch},refresh:()=>{I=true}
   })
   let it = 0;
@@ -14691,7 +14691,7 @@ function Ht(){
   panel.dataset.key=key
 }
 function renderStudio() {
-  X_(), Yc(), pn(), Be("select").selectedIndex = Se, document.body.classList.toggle("walk", ot >= 2), Be("#cut").hidden = ot !== 0 || Se === 2;
+  X_(), Yc(), pn(), Be("select").selectedIndex = Se, document.body.classList.toggle("walk", ot >= 2), Be("#cut").hidden = ot >= 2 || Se === 2;
   Be("#modes").replaceChildren(
     Ie("Ontwerpen",()=>{Yn(false);if(ot>=2)W_(0)},ot<2?"active":""),
     Ie("Rondlopen",()=>{if(ot<2)W_(2);Yn(true)},ot>=2?"active":""),
