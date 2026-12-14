@@ -185,13 +185,6 @@ function installSimulation(ctx){
  }
  function walk(dest,dir,ramp){
   if(inspector.opened())inspector.restore()
-  const fixed=hit.object.userData.fixedRoom
-  if(fixed!=null){
-   Wn(fixed===6?'Raamwerking onbekend':'Vast glas')
-   if(!document.body.classList.contains('collapsed'))windowInfo(fixed)
-   else if(!rest)hud.replaceChildren(btn('Raambekleding',()=>windowInfo(fixed)))
-   return true
-  }
   const radius=pref.diameter/200,initial=eye.clone(),all=obstacles()
   entry.contact(dest)
   if(pref.auto)for(const o of all){
