@@ -79,7 +79,7 @@ with sync_playwright() as playwright:
         page.keyboard.down(key)
         page.wait_for_timeout(250)
         page.keyboard.up(key)
-        if check('Math.hypot(eye.x-'+str(start[0])+',eye.z-'+str(start[2])+') > .02'):
+        if check(f'Math.hypot(eye.x-({start[0]}),eye.z-({start[2]})) > .02'):
             break
     else:
         raise AssertionError('WASD did not move the visitor')
