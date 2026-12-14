@@ -3,6 +3,8 @@
 Het appartement (derde en vierde verdieping) als 3D-model, op basis van de maten van de Funda-plattegrond,
 in de echte buurt en met onze eigen meubels.
 
+**Zelf je huis in 3D maken?** [Kopieer de startprompt uit PROMPT.md](PROMPT.md). Begin met een Funda-link of plattegrond en voeg je eigen meubels toe met foto’s en maten.
+
 ## Interactieve woning
 
 In [Woonstudio](https://woonstudio-blijdorp-84a7.ferronhooi.chatgpt.site) ([handleiding](studio/README.md)) kun je beide woonlagen in 3D verkennen, de woning inrichten, ontwerpen bewaren en de 44 verkoopbeelden bekijken. De dakweergave vergelijkt een PDOK-luchtfoto met de gebouwcontour en de vierde verdieping. Het dakterras en de daktrappen hieronder zijn ideeën uit het eerdere Blender-model. De ligging en toegang zijn niet bevestigd.
