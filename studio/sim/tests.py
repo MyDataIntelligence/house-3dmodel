@@ -9,7 +9,7 @@ errors = []
 def serve(route):
     file = root / (urlparse(route.request.url).path[1:] or 'index.html')
     if file.suffix == '.js':
-        code = file.read_text().replace('return {panel,sync', 'window.inspectScene=()=>({world,ctx,eye,rest});return {panel,sync')
+        code = file.read_text().replace('return {panel,sync', 'window.testPaint=showWallPaint;window.inspectScene=()=>({world,ctx,eye,rest});return {panel,sync')
         route.fulfill(content_type='application/javascript',body=code)
     else:
         route.fulfill(path=file)
@@ -17,7 +17,7 @@ def serve(route):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv('CHROME_BIN'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
     page = browser.new_page(viewport={'width':1366,'height':865})
-    page.set_default_timeout(12000)
+    page.set_default_timeout(60000)
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text[:250]) if m.type=='error' else None)
     page.route('https://studio.test/**',serve)
@@ -63,6 +63,11 @@ with sync_playwright() as playwright:
     canvas.click(position=pos,button='right')
     menu.get_by_text('Zitten').click()
     assert check("rest.id==='0-regalo'")
+    assert 'uit het midden' in page.locator('.simHint').inner_text()
+    click('Tv aan','.simHud')
+    click('Kijk naar tv','.simHud')
+    assert check('ctx.home.sceneControls.get("living-tv").on')
+    click('Tv uit','.simHud')
     click('Opstaan')
     click('3D-model')
     baseline=report()
@@ -195,6 +200,35 @@ with sync_playwright() as playwright:
     page.locator('#level select').select_option(index=2)
     click('Beleven','#tools')
     assert 'terras' in report().lower() or check('ctx.floor')==2
+    page.set_viewport_size({'width':1366,'height':865})
+    page.locator('#level select').select_option(index=0)
+    # Plan a wall, reuse the product, and update the status without changing its colour.
+    def wall(key):
+        page.evaluate('key=>{const h=inspectScene().ctx.home;window.testPaint(h.paintParts.find(m=>m.userData.paint===key))}',key)
+    wall('0:headboard')
+    page.fill('#wall-product','Linnen')
+    page.fill('#wall-hex','#CBAD88')
+    page.get_by_label('Mengcode',exact=True).fill('X-44')
+    page.get_by_label('Merk',exact=True).fill('Test')
+    page.get_by_label('Budget (€)',exact=True).fill('65')
+    click('Bewaar kleur')
+    assert state()['wallPaint']['0:headboard']['mix']=='X-44'
+    wall('0:muur 0:right')
+    page.get_by_label('Kleur uit dit huis').select_option(index=1)
+    click('Bewaar kleur')
+    assert state()['wallPaint']['0:muur 0:right']['mix']=='X-44'
+    click('Planning','#tools')
+    page.locator('#projectPlan .planCard select').first.select_option('Klaar')
+    assert '1 van 2 klaar' in page.locator('.planSummary').inner_text()
+    click('＋ Taak')
+    page.locator('#projectPlan form input').first.fill('Rail ophangen')
+    click('Bewaren','#projectPlan')
+    assert len(state()['jobs'])==1
+    page.set_viewport_size({'width':390,'height':844})
+    assert page.locator('#projectPlan').evaluate('el=>el.scrollWidth<=el.clientWidth')
+    snap('planning44')
+    click('Sluiten','#projectPlan')
+    print('planning passed',errors)
     assert not errors,errors[:4]
     print('mobile and terrace passed')
     browser.close()

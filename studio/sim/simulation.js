@@ -9,13 +9,13 @@ function installSimulation(ctx){
  const box=(parent,tag,cls='',text='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
  const hud=box($('main'),'div','simHud'),hint=box($('main'),'div','simHint'),pin=box($('main'),'div','pin')
  const inspector=makeInspector(ctx)
- let picking=false
+ let picking=false,planningWall=false
  const pipette=btn('Details',()=>{
   if(measure)tape()
   selectPart(!picking)
  },'detailPick')
  function selectPart(on){
-  picking=on;pipette.classList.toggle('active',on);pipette.setAttribute('aria-pressed',String(on))
+  planningWall=false;picking=on;pipette.classList.toggle('active',on);pipette.setAttribute('aria-pressed',String(on))
   canvas.style.cursor=on?'crosshair':''
   if(on){if(Ts())Yn(true);Wn('Klik op een onderdeel voor kleur en afwerking')}
  }
@@ -237,8 +237,32 @@ function installSimulation(ctx){
   if(rest&&restore){eye.copy(rest.eye);ctx.turn(rest.yaw,-.12)}
   rest=null;hud.replaceChildren();if(!measure)hint.textContent='';redraw()
  }
- function sit(id,lying=false){
-  const g=home.items[id],b=world.blocks.find(o=>o.id===id)
+ function television(align=false){
+  const rec=home.sceneControls.get('living-tv')
+  const m=rec?.meshes.find(t=>t.userData.screen&&home.visibleInScene(t))
+  if(!m||Se!==0)return
+  const center=new mi().setFromObject(m).getCenter(new N())
+  const delta=eye.clone().sub(center),dist=delta.length()
+  if(dist<.01)return
+  const normal=new N(0,0,1).transformDirection(m.matrixWorld)
+  const angle=Math.acos(clamp(normal.dot(delta.clone().normalize()),-1,1))*180/Math.PI
+  if(align){ctx.turn(Math.atan2(-delta.x,delta.z),-Math.asin(delta.y/dist)+(ot===3?.48:0));redraw()}
+  if(rest)hint.textContent=dist.toFixed(2).replace('.',',')+' m · '+Math.round(angle)+'° uit het midden'+(angle>90?' · achter scherm':'')
+  return true
+ }
+ function remote(){
+  hud.replaceChildren(btn('Opstaan',()=>leave(),'primary'))
+  if(Se===0&&/regalo|fauteuil/.test(home.items[rest.id]?.userData.code)&&television()){
+   hud.append(btn('Kijk naar tv',()=>television(true)))
+   for(const [id,title] of [['living-tv','Tv'],['living-soundbar','Bose']]){
+    const rec=home.sceneControls.get(id)
+    if(rec)hud.append(btn(title+(rec.on?' uit':' aan'),()=>{toggle(id);remote()}))
+   }
+  }else hint.textContent=''
+  if(rest.lying)hud.append(btn('Slapen tot 08.00',()=>{pref.hour=8;persist();lighting();canvas.animate([{opacity:1},{opacity:0},{opacity:1}],1200);Wn('Goedemorgen · 08.00 uur');if(bt===5)Ht()}))
+ }
+ function sit(id,lying=false,point){
+  const g=home.items[id],b=g&&seatPoint(world.blocks,id,g.userData.code,point,lying)
   if(!g||!b)return
   rest??={eye:eye.clone(),yaw:ctx.yaw,id}
   const target=home.items[Se?'1-bureau':'0-tv-meubel']?.position
@@ -248,11 +272,10 @@ function installSimulation(ctx){
    const table=home.items['0-eettafel']?.position
    if(table)yaw=Math.atan2(table.x-b.x,b.z-table.z)
   }
-  rest.lying=lying;rest.yaw=rest.yaw??ctx.yaw;rest.facing=yaw
+  yaw=b.yaw??yaw;rest.id=id;rest.lying=lying;rest.yaw=rest.yaw??ctx.yaw;rest.facing=yaw
   eye.set(b.x,lying?.82:1.21,b.z)
   ctx.turn(ot===3&&lying?yaw+Math.PI*.73:yaw,ot===3?0:lying?.24:-.09)
-  hud.replaceChildren(btn('Opstaan',()=>leave(),'primary'))
-  if(lying)hud.append(btn('Slapen tot 08.00',()=>{pref.hour=8;persist();lighting();canvas.animate([{opacity:1},{opacity:0},{opacity:1}],1200);Wn('Goedemorgen · 08.00 uur');if(bt===5)Ht()}))
+  remote()
   redraw()
  }
  function interact(m,hit){
@@ -286,8 +309,8 @@ function installSimulation(ctx){
    if(!g.userData.current&&!Ts()&&!document.body.classList.contains('collapsed'))qc(g.name)
    const code=g.userData.code
    if(isSeat(code)){
-    hud.append(btn('Zitten',()=>sit(g.name),'primary'))
-    if(/bed|regalo/.test(code))hud.append(btn('Liggen',()=>sit(g.name,true)))
+    hud.append(btn('Zitten',()=>sit(g.name,false,hit.point),'primary'))
+    if(/bed|regalo/.test(code))hud.append(btn('Liggen',()=>sit(g.name,true,hit.point)))
    }
    if(!g.userData.current)hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
   }
@@ -308,6 +331,10 @@ function installSimulation(ctx){
   if(measure){if(hit)measureAt(hit.point);else Wn('Klik op een oppervlak');return true}
   if(!hit){if(!rest){hud.replaceChildren();hint.textContent=''}return false}
   if(picking){
+   if(planningWall){
+    if(!hit.object.userData.paint){Wn('Kies een schilderbare muurzijde of druk op Escape');return true}
+    selectPart(false);showWallPaint(hit.object);return true
+   }
    selectPart(false)
    if(hit.object.userData.divider){chosen=hit.object.userData.divider;openTab(6);return true}
    return inspect(hit)
@@ -320,7 +347,13 @@ function installSimulation(ctx){
    return inspect(hit)
   }
   if(bt===6&&!ctx.walk&&!hit.object.userData.paint&&!hit.object.userData.divider)return false
-  if(rest){leave();return true}
+  if(rest){
+   const key=hit.object.userData.control
+   if(key==='living-tv'||key==='living-soundbar'){toggle(key);remote();return true}
+   const group=hit.object.parent
+   if(group.name===rest.id){sit(rest.id,rest.lying,hit.point);return true}
+   leave();return true
+  }
   return interact(hit.object,hit)||ctx.walk
  }
  function report(){
@@ -558,5 +591,5 @@ function installSimulation(ctx){
    const ray=new xl();ray.setFromCamera(new pe(0,0),ctx.camera);tap(ray)
   }
  })
- return {panel,sync,tick,tap,height:()=>pref.height,eyeHeight:()=>(pref.height-12)/100,pose:()=>rest&&{lying:rest.lying,yaw:rest.facing},cancelEdit:inspector.restore,inspect,picking:()=>picking,free,walk,leave,measuring:()=>measure,resting:()=>!!rest,settle,report}
+ return {panel,sync,tick,tap,pickWall(){leave();if(measure)tape();selectPart(true);planningWall=true;Wn('Klik op de muur die je wilt schilderen')},height:()=>pref.height,eyeHeight:()=>(pref.height-12)/100,pose:()=>rest&&{lying:rest.lying,yaw:rest.facing},cancelEdit:inspector.restore,inspect,picking:()=>picking,free,walk,leave,measuring:()=>measure,resting:()=>!!rest,settle,report}
 }

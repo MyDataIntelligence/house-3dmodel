@@ -172,3 +172,30 @@ body:has(#inspectPart:not([hidden])) .doorKey,body:has(.simHud:not(:empty)) .doo
 #objectMenu .use{font-weight:600;color:var(--pine)}
 #objectMenu .remove{color:#943b30}
 @media(pointer:coarse){#objectMenu button{min-height:42px}}
+#projectPlan,#wall-paint{width:min(510px,calc(100vw - 24px));max-height:90dvh;padding:20px;border:1px solid #dedcd2;background:#fffdf8;border-radius:22px;box-shadow:0 20px 70px #11292140;overflow:auto;overscroll-behavior:contain;color:#203a32}
+#projectPlan::backdrop,#wall-paint::backdrop{background:#122c2636}
+#projectPlan h2{margin:0;font-size:23px}
+#projectPlan p,#projectPlan small{line-height:1.55;color:#6b6f65}
+.planRow,.planSummary{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:8px 0}
+.planRow button,#projectPlan select{border:1px solid #d6ddd4;border-radius:11px;font-size:13px;padding:9px 11px;min-height:39px}
+#projectPlan .primary,#objectMenu button.use:hover{background:#195345;color:white}
+.planSummary{padding:17px;border-radius:16px;background:#194f42;color:#fff;margin:14px 0;font-size:14px}
+.planSummary progress{display:block;width:100%;height:8px;accent-color:#e7ad81;margin-top:6px}
+.planGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+#projectPlan label,#wall-paint label{display:block;margin:10px 0 5px;font-size:13px;font-weight:600}
+#projectPlan label :is(input,select),#wall-paint label :is(input:not([type=range],[type=color]),select){width:100%;min-width:0;box-sizing:border-box;min-height:41px;padding:9px 10px;border:1px solid #d6ddd4;border-radius:11px;background:white;color:#1f3a30;font:400 14px system-ui;margin:5px 0}
+.planCard{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:15px 0 6px;border-top:1px solid #d6ddd4;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.planCard i{display:grid;place-items:center;border-radius:13px;width:36px;height:36px;background:#e6efe6;border:1px solid #163f3120}
+.planCard strong{display:block;font-size:16px;margin:3px 0}
+.planCard .planRow{justify-content:flex-start}
+#wall-paint .wall-buttons:last-child{position:sticky;bottom:-20px;background:#fffdf8;padding:12px 0}
+#objectMenu{width:min(272px,calc(100vw - 18px));padding:7px;box-sizing:border-box;border-radius:20px;box-shadow:0 12px 44px #102e2540}
+#objectMenu>div{background:#e8efe7;color:#194e40;border-radius:14px;padding:13px 15px;margin-bottom:6px;font-size:16px}
+#objectMenu small{display:block;font-size:12px;font-weight:400;color:#53675d}
+#objectMenu button{border-radius:11px;padding:7px 10px;min-height:39px;font-size:14px}
+#objectMenu button span{background:#edf1eb;border-radius:8px;width:26px;line-height:26px}
+#objectMenu button.use{background:#f2f5ee;margin:2px 0}
+#objectMenu button:last-child{border-top:1px solid var(--line);font-weight:600}
+@media(min-width:950px){#wall-paint{margin:auto 18px auto auto;max-height:93dvh;width:410px}}
+@media(max-width:600px){#projectPlan,#wall-paint{padding:14px}#wall-paint .wall-buttons:last-child{bottom:-14px}.planRow button{padding:8px}#objectMenu button{min-height:43px}}
+#objectMenu button span{display:grid;place-items:center;height:26px}

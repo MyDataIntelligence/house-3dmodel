@@ -39,3 +39,9 @@ De klok stuurt sfeerlicht en simuleert geen zonbaan. Detail voegt materiaalreli√
 Klik met rechts op een meubel in 3D of tijdens het rondlopen. Op een aanraakscherm houd je het meubel ongeveer een halve seconde vast. Bewegen annuleert het lang indrukken. Rechtsklikken werkt ook in de meubellijst. Sluit het menu met Escape of tik erbuiten.
 
 In Plan kun je onder andere draaien, dupliceren, verbergen en de maten aanpassen. Controleer na het dupliceren de vrije ruimte. Kies bij een zitmeubel of bed een houding. Bij vaste onderdelen kun je de afwerking wijzigen. Voor een zelf geplaatste wand opent het menu de wandinstellingen.
+
+### Planning en kijken
+
+Via Planning kun je een taak aanmaken of een muur kiezen. Bewaar merk, kleurnaam, mengcode en afwerking bij de muurzijde. Een eerdere kleur kiezen kopieert de verfgegevens. De status, het budget en de datum blijven per muur onafhankelijk. De schermkleur is een benadering. Het ontwerp wordt lokaal opgeslagen, inclusief taken. Lijst opslaan downloadt de gefilterde planning als tekst.
+
+Bij Zitten bepaalt de klikpositie je plek op de bank of de bedrand. Klik zittend opnieuw op hetzelfde meubel om te verschuiven. Vanuit de bank kun je de tv en soundbar schakelen. Kijk naar tv richt de camera op het midden van het scherm. De afstand loopt van oog tot schermcentrum. De hoek is gemeten ten opzichte van de loodlijn op het scherm. De televisie toont een gesimuleerd landschap.

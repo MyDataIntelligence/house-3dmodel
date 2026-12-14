@@ -14,7 +14,25 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
   const button=btn(title,()=>{close();fn()},style)
   button.setAttribute('role','menuitem')
   const glyph=document.createElement('span')
-  glyph.setAttribute('aria-hidden','true');glyph.textContent=icon
+  glyph.setAttribute('aria-hidden','true')
+  const paths={
+   '↳':'M5 11V6Q5 3 8 3H16Q19 3 19 6V11 M6 20V18M18 18V20 M6 14H18V11A2 2 0 0 1 22 11V16Q22 18 20 18H4Q2 18 2 16V11A2 2 0 0 1 6 11Z',
+   '☾':'M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15Z',
+   '◉':'M12 3V11 M7 5A9 9 0 1 0 17 5',
+   '↗':'M9 5H4V20H19V15 M12 12L21 3M14 3H21V10',
+   '✎':'M4 16L17 3L21 7L8 20L3 21Z M14 6L18 10',
+   '◐':'M3 4H19V10H3Z M19 7H22V13H12V16 M10 16H14V22H10Z',
+   '●':'M12 2C10 6 5 11 5 15A7 7 0 1 0 19 15C19 11 14 6 12 2Z M9 15Q9 18 12 18',
+   '✥':'M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15',
+   '↻':'M21 5V11H15 M21 11A9 9 0 1 0 19 18',
+   '⧉':'M8 8H21V21H8Z M4 15H3V3H15V4',
+   '◌':'M3 3L21 21M9 5Q17 2 22 12L19 16M5 7L2 12Q8 22 16 18',
+   '×':'M4 4L20 20M4 20L20 4',
+   '↶':'M3 4V10H9M3 10A9 9 0 1 1 6 19',
+   '＋':'M5 5H19V21H5Z M9 3H15V7H9Z M9 14H15M12 11V17'
+  }
+  glyph.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[icon]+'"/></svg>'
+
   button.prepend(glyph);menu.append(button)
  }
  function show(g,hit,x,y){
@@ -40,7 +58,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
    leave()
    if(!ctx.walk)W_(2)
    if(Ts())Yn(true)
-   sit(id,lying)
+   sit(id,lying,hit?.point)
   }
   if(visible&&g&&isSeat(code))add('Zitten','↳',()=>use(false),'use')
   if(visible&&g&&/bed|regalo/.test(code))add('Liggen','☾',()=>use(true),'use')
@@ -55,6 +73,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
   if(shop)add('Product bekijken','↗',()=>showFurnitureShop(shop))
   if(!g){
    if(data.divider)add('Wand aanpassen','✎',()=>editWall(data.divider))
+   else if(data.paint)add('Verf plannen','◐',()=>showWallPaint(hit.object),'use')
    else add('Onderdeel kleuren','◐',()=>inspect(hit))
   }else if(!visible){
    add('Tonen','◉',()=>vt(()=>Y.objects[id].hidden=false))
@@ -87,6 +106,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
     Lt=''
    }),info.added?'remove':'')
   }
+  if(g)add('Taak plannen','＋',()=>openPlanner({id,title,level:Se}))
   menu.hidden=false;menu.scrollTop=0
   menu.style.left=Math.max(8,Math.min(x+5,innerWidth-menu.offsetWidth-8))+'px'
   menu.style.top=Math.max(8,Math.min(y+4,innerHeight-menu.offsetHeight-8))+'px'

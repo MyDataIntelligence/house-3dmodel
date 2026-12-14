@@ -29,7 +29,7 @@ function studioPanel(ctx,opts){
    node?.scrollIntoView({block:'center'})
   }
   V_.forEach((name,i)=>add(name,'Inrichten',()=>{Yn(false);if(i===4)br();else into(i)()}))
-  add('Verf en wandkleuren','Stijl',showSavedPaint)
+  add('Verf en wandkleuren','Stijl',()=>openPlanner())
   add('Onderdeel kiezen en kleuren','Stijl',()=>{Yn(true);selectPart(true)})
   add('Afstand meten','Bouwen',()=>{Yn(true);tape()})
   add('Test mijn inrichting','Beleven',report)
@@ -103,7 +103,7 @@ function studioPanel(ctx,opts){
   }
   if(bt===1){
    const b=btn('Kies een kleur in het model',()=>{if(Ts())Yn(true);selectPart(true)},'field primary')
-   p.prepend(b)
+   p.prepend(b,btn('Verf en planning',()=>openPlanner(),'field'))
   }
   if(bt===4){
    const group=box(p,'div','glassChoices')

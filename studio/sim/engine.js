@@ -13746,6 +13746,8 @@ function showWallPaint(mesh) {
   paintDialog.querySelector("#wall-list").hidden = true;
   paintCode.value = wallHEX(existing.hex) || "#" + base.getHexString().toUpperCase();
   paintProduct.value = typeof existing.product === "string" ? existing.product.slice(0, 120) : "";
+  readJob=wallFields(key,existing);
+  paintDialog.scrollTop=0;
   setCoverage(paintWidth, existing.width);
   setCoverage(paintHeight, existing.height);
   syncPaintInput();
@@ -13766,43 +13768,14 @@ async function copyPaint(text) {
     finishPaintText("Selectie klaar om handmatig te kopi\xEBren.");
   }
 }
-function showSavedPaint() {
-  if (!ht?.home) return;
-  selectedWall = null;
-  paintDialog.querySelector("#wall-paint-title").textContent = "Verf in je ontwerp";
-  paintDialog.querySelector("#wall-paint-level").textContent = "Tik of klik in het 3D-model op een muur om de kleur te wijzigen.";
-  paintDialog.querySelector("#wall-form").hidden = true;
-  finishPaintText("");
-  const list = paintDialog.querySelector("#wall-list"), fallback = paintDialog.querySelector("#wall-copy-fallback");
-  fallback.hidden = true;
-  list.hidden = false;
-  list.replaceChildren();
-  const entries = Object.entries(Y.wallPaint || {}).filter(([, data]) => wallHEX(data?.hex));
-  if (!entries.length) {
-    const p = document.createElement("p");
-    p.textContent = "Nog geen eigen muurkleuren bewaard.";
-    list.append(p);
-  }
-  for (const [key, data] of entries) {
-    const item = document.createElement("li"), name = document.createElement("strong"), value = document.createElement("span");
-    name.textContent = wallTitle(key) + " \xB7 " + (paintLevel[Number(key[0])] || "");
-    value.textContent = wallHEX(data.hex) + (data.product ? " \xB7 " + data.product : "");
-    const width = coveragePercent(data.width), height = coveragePercent(data.height);
-    if (width !== 100 || height !== 100) {
-      const p = document.createElement("small");
-      p.textContent = width + "% breed \xD7 " + height + "% hoog";
-      item.append(p);
-    }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Kopieer kleurgegevens";
-    button.addEventListener("click", () => copyPaint(value.textContent));
-    item.append(name, value, button);
-    list.append(item);
-  }
-  if (!paintDialog.open) paintDialog.showModal();
-}
-document.querySelector("#wall-paint-open").addEventListener("click", showSavedPaint);
+const planningButton=document.querySelector('#wall-paint-open')
+planningButton.textContent='Planning'
+planningButton.title='Taken, verf en budget'
+planningButton.addEventListener('click',()=>openPlanner())
+paintDialog.querySelector('label[for="wall-product"]').textContent='Kleurnaam'
+paintProduct.placeholder='Naam op het kleurstaal'
+paintDialog.querySelector('#wall-form').addEventListener('input',previewWall)
+paintDialog.querySelectorAll('[data-coverage]').forEach(b=>b.addEventListener('click',previewWall))
 paintDialog.querySelector("#wall-close").addEventListener("click", () => paintDialog.close());
 paintCode.addEventListener("input", syncPaintInput);
 for (const field of [paintWidth, paintHeight]) field.addEventListener("input", () => setCoverage(field, field.value));
@@ -13829,7 +13802,7 @@ paintDialog.querySelector("#wall-form").addEventListener("submit", (event) => {
   const { key } = selectedWall, product = paintProduct.value.trim().slice(0, 120);
   const width = coveragePercent(paintWidth.value), height = coveragePercent(paintHeight.value);
   vt(() => {
-    Y.wallPaint = { ...Y.wallPaint, [key]: { hex, product, width, height } };
+    Y.wallPaint = { ...Y.wallPaint, [key]: { hex, product, width, height,...readJob() } };
   });
   paintDialog.close();
   Wn("Muurkleur bewaard \xB7 " + hex);
@@ -13845,6 +13818,7 @@ paintDialog.querySelector("#wall-reset").addEventListener("click", () => {
   Wn("Standaardkleur hersteld");
 });
 paintDialog.addEventListener("close", () => {
+  clearTimeout(previewTimer);pn();
   selectedWall = null;
   paintDialog.querySelector("#wall-copy-fallback").hidden = true;
 });
@@ -14219,7 +14193,7 @@ async function O_(i) {
           mesh.material = mesh.material.clone();
           mesh.userData.uniqueEffect = true;
         }
-        mesh.material.emissive.set(rec.on ? id2 === "living-tv" ? "#4a6d83" : "#0e151a" : "#000");
+        if(mesh.userData.screen)switchScreen(mesh,rec.on);else mesh.material.emissive.set(rec.on?"#0e151a":"#000");
       }
       return (id2 === "living-tv" ? "Tv" : "Bose-soundbar") + (rec.on ? " aan" : " uit");
     }
