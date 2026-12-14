@@ -82,3 +82,83 @@ aside,aside section,aside footer{background:var(--paper)}
  body:not(.collapsed) #status{bottom:94px}
  body:not(.collapsed) aside article{padding:10px 14px}
 }
+.doorKey{position:absolute;top:57%;left:50%;transform:translateX(-50%);background:#153f35ef;color:white;border:1px solid #ffffff85;border-radius:26px;box-shadow:var(--shadow);font-weight:600;z-index:1}
+.doorKey:hover{background:#236454}
+@media(min-width:851px){.doorKey:before{content:'F';border:1px solid #fff9;border-radius:5px;padding:1px 5px;margin-right:8px}}
+@media(max-width:850px){.doorKey{top:52%;font-size:13px}}
+#inspectPart{position:absolute;z-index:4;right:104px;top:50%;transform:translateY(-50%);width:min(310px,92%);border-radius:18px;background:var(--paper);box-shadow:0 10px 40px #27190836;padding:13px 15px}
+#inspectPart header,#inspectPart .actions,#inspectPart .partLine,#inspectPart .swatches{position:static;display:flex;align-items:center;gap:6px;justify-content:space-between;margin:6px 0;pointer-events:auto}
+#inspectPart header>*{box-shadow:none;background:none}
+#inspectPart b:first-letter{text-transform:uppercase}
+#inspectPart button{padding:7px 10px;font-size:13px}
+#inspectPart .swatches button{width:23px;height:23px;border:1px solid #0001;border-radius:50%;padding:0}
+#inspectPart .partLine{margin:14px 0}
+#inspectPart output{font-size:12px;width:auto}
+#tools .detailPick{font-size:13px}
+@media(max-width:850px){#inspectPart{top:auto;bottom:8px;right:50%;transform:translateX(50%)}}
+@media(max-width:600px){body #tools button,body.walk #tools button,body:not(.walk) #tools button,#tools .detailPick{font-size:12px;padding:5px 6px}}
+/* Selection and commands */
+aside{width:391px;background:#faf9f5;--pine:#174e40;--line:#e4e0d7}
+aside>section{padding:18px 17px 12px}
+aside .row h1{font-size:23px;letter-spacing:-.9px;font-weight:650}
+aside .row button{width:31px;height:31px;display:grid;place-items:center;line-height:1;padding:2px}
+aside button.finder{background:#f2efe9;margin-right:6px}
+aside #tabs,body:not(.collapsed) aside #tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:none;margin:15px -7px 8px;padding:0;overflow:visible}
+aside #tabs button,body:not(.collapsed) aside #tabs button{grid-column:auto;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px;padding:9px 0;font-size:10.7px;font-weight:500;letter-spacing:-.2px;box-shadow:none}
+aside #tabs button.active{background:#174e40;color:#fff}
+aside .contextLine{color:#766958;font-size:12px;line-height:16px;margin:9px 0 0 3px}
+aside article{padding:15px 16px 24px;scrollbar-width:thin;scrollbar-color:#d6d3ca transparent;scrollbar-gutter:auto}
+aside footer{padding:13px 15px;border-top:1px solid var(--line)}
+aside #save{padding:12px;font-weight:600}
+.roomGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.roomGrid .item{display:flex;flex-direction:column;gap:0;align-items:stretch;padding:0;overflow:hidden;border:1px solid #e6e2d9;background:#fffefa;border-radius:14px;box-shadow:0 2px 6px #45301b06;transition:box-shadow .16s}
+.roomGrid .item.active,.roomGrid .item:hover{box-shadow:0 0 0 1px #25654f;border-color:#25654f;background:#e8f1e9}
+.roomGrid .item img{width:100%;height:auto;aspect-ratio:1.88;border-radius:0;object-fit:cover}
+.roomGrid .item span{padding:9px 11px;font-size:13px;font-weight:600;display:flex;justify-content:space-between}
+.roomGrid .item span:after{content:'↗';font-weight:400;color:#746c5d}
+.roomGrid .item.active span:after{content:'●';color:var(--pine)}
+.floorButtons{display:flex;padding:3px;border-radius:12px;background:#eae8df}
+.floorButtons button{flex:1;padding:7px 4px;font-size:12px}
+.floorButtons button.active{background:white;color:var(--pine);box-shadow:0 1px 5px #3332;font-weight:600}
+.floorButtons+h3{display:none}
+aside article details{margin:0 0 10px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:#fffefa}
+aside details[open]{padding-bottom:12px}
+aside details summary{list-style:none;padding:13px 0;cursor:pointer;font-size:14px;font-weight:600;display:flex;justify-content:space-between}
+aside summary:after{content:'+';font-size:16px;line-height:18px}
+aside details[open] summary:after{content:'−'}
+aside article .field{font-size:13px;font-weight:500;background:#fffefa;padding:11px 9px}
+aside article .primary{background:#184e40}
+aside article label{font-size:13px;gap:8px;min-height:32px}
+aside article input[type=checkbox]{appearance:none;min-width:36px;width:36px;height:21px;padding:0;border-radius:16px;background:#d6d5ce;position:relative}
+aside article input[type=checkbox]:checked{background:#1b5844}
+aside article input[type=checkbox]:before{display:block;position:absolute;content:'';width:15px;height:15px;top:3px;left:3px;border-radius:50%;background:white}
+aside article input[type=checkbox]:checked:before{left:18px}
+aside .objectCard{display:grid;gap:8px;background:#e6eee6;color:#184737;font-weight:600}
+.cardActions{display:flex;gap:6px}.cardActions button{flex:1;font-size:12px;font-weight:500;margin:0}
+aside .remote.activeControl{background:#e2eee4}
+aside article[data-tab="2"]>h3{margin:12px 0 4px;font-size:19px}
+aside article[data-tab="2"]>label{padding:5px 0;border-bottom:1px solid var(--line)}
+aside article #inspectPart{position:static;width:100%;transform:none;border:1px solid #6f9180;box-shadow:none;margin:0 0 12px}
+#commands{width:min(465px,92vw);padding:14px}
+#commands input{background:#f2f1eb;border:0;width:100%;padding:14px}
+.matches{overflow:auto;max-height:55dvh;margin-top:8px}
+.match{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;gap:10px;padding:12px;font-size:14px}
+.match small{white-space:nowrap}
+@media(max-width:850px){
+ body:not(.collapsed) aside #tabs{margin:4px -6px 1px}
+ body:not(.collapsed) aside #tabs button{font-size:10px;gap:3px;padding:6px 0}
+ .window-mode:not(.collapsed) aside #tabs{display:grid}
+ aside #tabs svg{height:16px}
+ body:not(.collapsed) aside .row button{height:27px}
+}
+@media(min-width:851px) and (max-width:980px){
+ aside{width:346px}
+ body:not(.collapsed) .walk #tray{max-width:36%}
+}
+.roomGrid button.item.active,.roomGrid button.item.active:hover{color:#154334}
+.roomGrid .item span:after{content:'›';font-size:15px;line-height:16px}
+aside article[data-tab="0"] .roomGrid{margin-bottom:14px}
+aside article[data-tab="0"] .item span{font-weight:550}
+body:has(#inspectPart:not([hidden])) .doorKey,body:has(.simHud:not(:empty)) .doorKey{display:none}
+.doorKey{top:auto;bottom:221px;font-size:12px;padding:8px 13px}
+@media(max-width:850px){.doorKey{bottom:274px}body:not(.collapsed) .doorKey{display:none}}

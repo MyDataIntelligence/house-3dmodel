@@ -13926,11 +13926,17 @@ async function O_(i) {
       const piece=/^(muur |aanrecht|wastafel|bad |vakkenwand romp|toilet |douchewand|voorraadkast|regalo onderbak|bed frame|bed nachtkastje|tv-wand|borstwering|vloer |pui[0-3] |hek |plan penant)/.test(x)?x:""
       const ae = [v, H, w, te, $, control, shop, paint,piece].join("/");
       if (!g.has(ae)) g.set(ae, []);
-      g.get(ae).push(part);
+      part.userData.label=x;g.get(ae).push(part);
     }
   }
   for (const [v, x] of g) {
     const [w, L, U, D, H, control, shop, paint,piece] = v.split("/"), k = new yt(I_(x), d[U]);
+    let offset=0
+    k.userData.parts=x.map((part,index)=>{
+      const first=offset,count=part.attributes.position.count
+      offset+=count
+      return {first,count,name:part.userData.label,key:v+'@'+index}
+    })
     k.userData.part=piece;k.userData.finish=U;k.userData.level=+w;
     if (paint) {
       k.userData.paint = paint;
@@ -14306,7 +14312,7 @@ async function O_(i) {
       const k = new Ut();
       for (const q of H.children) {
         const G = new yt(q.geometry, q.userData.baseMaterial || q.material);
-        G.userData.part=q.userData.part;G.castShadow = G.receiveShadow = true, k.add(G);
+        G.userData.parts=q.userData.parts;G.userData.part=q.userData.part;G.castShadow = G.receiveShadow = true, k.add(G);
       }
       k.userData = { ...H.userData, l: D.level, origin: H.userData.origin.clone(), added: true }, k.name = U, f[U] = k, _[D.level].add(k);
     }
@@ -14350,21 +14356,6 @@ function k_() {
   for (const [r, s, o, a, l] of [[3.9, -9.9, 0.45, 1, 0.95], [7.95, -4.55, 1.25, 0.4, 0.9], [5.7, -0.28, 1.05, 0.46, 0.88], [1.24, -3.04, 0.83, 0.8, 0.28], [0.22, -3.05, 0.78, 0.8, 0.3], [2.55, -4.86, 0.8, 1, 0.41], [2.86, -6, 1.04, 0.88, 0.36], [3.64, -4.72, 0.18, 0.18, 0.35]]) n(r, s, o, a, l, "#8e8d86"), n(r, s, o + 0.06, a + 0.06, 0.075, "#e1e4df").position.y = l - 0.08;
   return i;
 }
-function B_() {
-  const i = new Ut(), e = [];
-  function t(n, r, s, o, a, l, c) {
-    const h = new yt(new Sa(a, Math.max(0.01, l - 2 * a), 6, 10), new xn({ color: c }));
-    return h.position.set(r, s, o), h.castShadow = true, n.add(h), h;
-  }
-  t(i, 0, 1.12, 0, 0.22, 0.71, "#b55931").scale.z = 0.72, t(i, 0, 1.565, 0, 0.129, 0.33, "#c38d68"), t(i, 0, 1.64, 0.036, 0.137, 0.24, "#402c22");
-  for (let n of [-1, 1]) {
-    const r = new Ut(), s = new Ut();
-    r.position.set(n * 0.238, 1.32, 0), s.position.set(n * 0.104, 0.89, 0), t(r, 0, -0.25, 0, 0.065, 0.63, "#b55931"), t(r, 0, -0.58, 0, 0.05, 0.17, "#c38d68"), t(s, 0, -0.398, 0, 0.095, 0.85, "#364351"), t(s, 0, -0.82, -0.05, 0.068, 0.15, "#ece8db").scale.z = 1.84, i.add(r, s), e.push([r, s, n]);
-  }
-  return i.step = (n) => e.forEach(([r, s, o]) => {
-    r.rotation.x = o * Math.sin(n) * 0.39, s.rotation.x = -r.rotation.x;
-  }), i;
-}
 async function z_(i, e, t) {
   const n = document.createElement("canvas"), r = n.getContext("webgl2", { antialias: true, alpha: true, preserveDrawingBuffer: true }), s = r ? new f_({ canvas: n, context: r, alpha: true, antialias: true, preserveDrawingBuffer: true }) : m_();
   r || (document.querySelector("#address small").textContent = "Blijdorp \xB7 lichte 3D-weergave"), s.setPixelRatio(Math.min(1.7, devicePixelRatio)), s.localClippingEnabled = true, s.shadowMap.enabled = true, s.shadowMap.type = ec;
@@ -14376,7 +14367,7 @@ async function z_(i, e, t) {
   h.position.set(13, 17, 1), h.target.position.set(4, 0, -5), h.castShadow = true, Object.assign(h.shadow.camera, { left: -10, right: 10, bottom: -10, top: 10, near: 0.1, far: 45 }), h.shadow.mapSize.set(2048, 2048), h.shadow.normalBias = 0.018, h.shadow.bias = -15e-5, h.shadow.radius = 4, a.add(h, h.target, new Ef(16775935, 16113612, 1.9));
   const u = new yt(new qn(60, 60), new vf({ opacity: 0.16 }));
   u.rotation.x = -Math.PI / 2, u.position.y = -0.35, u.receiveShadow = true, a.add(u);
-  const d = p_(a), f = await O_(a), g = B_(), _ = k_();
+  const d = p_(a), f = await O_(a), g = walkingFigure(), _ = k_();
   a.add(g, _);
   let m = false, p = false, T = false, E = false, S = 0, C = 0, R = 1.24, A = false, I = true, v = null, x, w, L = 0, U = 0, D = 0;
   let stair = null;
@@ -14446,7 +14437,7 @@ async function z_(i, e, t) {
   o.addEventListener("pointerdown", (B) => {
     if (B.button !== 0 || v) return;
     shopPointer = { id: B.pointerId, x: B.clientX, y: B.clientY };
-    const O = ye(B), X = E||sim.measuring() ? null : q.intersectObjects(Object.values(f.items).filter((j) => j.visible && !j.userData.current && j.userData.l === S && j.parent.visible), true)[0]?.object.parent;
+    const O = ye(B), X = E||sim.measuring()||sim.picking() ? null : q.intersectObjects(Object.values(f.items).filter((j) => j.visible && !j.userData.current && j.userData.l === S && j.parent.visible), true)[0]?.object.parent;
     !A && !X || (c.enabled = false, o.setPointerCapture(B.pointerId), v = { x: B.clientX, y: B.clientY, p: O, hit: X, id: B.pointerId, angle: L, pitch: U });
   }, true), o.onpointermove = (B) => {
     if (v?.id !== B.pointerId) return;
@@ -14486,7 +14477,7 @@ async function z_(i, e, t) {
       if (item?.userData.paint && !item.userData.control) {
         v = null;
         c.enabled = true;
-        showWallPaint(item);
+        sim.inspect({object:item});
         return;
       }
     }
@@ -14553,7 +14544,7 @@ async function z_(i, e, t) {
     k.x = Math.max(min, Math.min(max, k.x + direction.x * dt2 * 1.35));
     k.z += (-1.91 - k.z) * Math.min(1, dt2 * 5);
     const progress = (k.x - min) / (max - min);
-    k.y = 1.57 + progress * delta - from * delta;
+    k.y = sim.eyeHeight() + progress * delta - from * delta;
     f.layers[1 - from].position.y = from ? -delta : delta;
     f.layers[1 - from].visible = true;
     if (from === 0 && k.x >= max || from === 1 && k.x <= min) {
@@ -14563,7 +14554,7 @@ async function z_(i, e, t) {
       et = upper ? 1 : 7;
       Lt = "";
       Ht();
-      k.set(upper ? 2.12 : 0.45, 1.57, -1.91);
+      k.set(upper ? 2.12 : 0.45, sim.eyeHeight(), -1.91);
       L = yaw;
       U = pitch;
     } else if (from === 0 && k.x <= min || from === 1 && k.x >= max) {
@@ -14590,21 +14581,28 @@ async function z_(i, e, t) {
       sim.walk(le,ne,stairApproach) && (D+=B*8), ae();
     } else D && (D = 0, ae());
   }
-  sim=installSimulation({home:f,scene:a,renderer:s,gpu:!!r,sun:h,eye:k,camera:l,canvas:o,inside:re,redraw:ae,keys:H,ray:q,person:g,
+  sim=installSimulation({home:f,scene:a,views:d.views,renderer:s,gpu:!!r,sun:h,eye:k,camera:l,canvas:o,inside:re,redraw:ae,keys:H,ray:q,person:g,
     get yaw(){return L},get floor(){return S},get walk(){return A},get stairs(){return stair},get cut(){return A?3:C===1?.37:R},
     turn(y,pitch){L=y;U=pitch},refresh:()=>{I=true}
   })
   let it = 0;
   function P(B) {
     const O = Math.min(0.06, (B - it) / 1e3);
-    sim.tick(O,B);if (it = B, A && !document.querySelector("dialog[open]") && Ze(O), f.stepEffects(B / 1e3) && (I = true), I) {
+    sim.tick(O,B);if (it = B, A && !document.querySelector("dialog[open]") && Ze(O), C===3&&g.animate(O,D!==0,stair,sim.pose(),sim.height())&&(I=true), f.stepEffects(B / 1e3) && (I = true), I) {
       if (A) {
-        g.visible=false; if (l.position.copy(k), C === 3 && !sim.resting()) {
-          g.position.set(k.x, k.y - 1.57, k.z), g.rotation.y = -L, g.step(D);
+        g.visible=false;
+        l.position.copy(k)
+        if(C===3&&sim.resting()){
+          const pose=sim.pose(),dir=new N(-Math.sin(L),0,Math.cos(L))
+          const dist=Math.min(2.4,Math.max(.04,be(dir,2.5)-.12))
+          g.position.set(k.x,0,k.z);g.rotation.y=-pose.yaw
+          g.visible=dist>.52;l.position.addScaledVector(dir,dist);l.position.y+=dist*.49
+        }else if(C===3){
+          g.position.set(k.x, k.y - sim.eyeHeight(), k.z);g.rotation.y = -L;
           const X = new Cn(-Math.sin(L), 0, Math.cos(L)), j = Math.max(0.04, be(X, 2.25) - 0.2);
           g.visible = j > 0.6, l.position.addScaledVector(X, j), l.position.y += j * 0.23;
         }
-        l.rotation.order = "YXZ", l.rotation.set(U - (C === 3 ? 0.24 : 0), -L, 0), ee();
+        l.rotation.order = "YXZ", l.rotation.set(U - (C === 3 ? sim.resting()?.48:.24 : 0), -L, 0), ee();
       }
       w?.update(), s.render(a, l), I = false;
     }
@@ -14691,6 +14689,7 @@ function jc(i) {
   n.className = "palette", n.append(Ie("Bekijk beneden", () => aa(0)), Ie("Bekijk boven", () => aa(1))), i.append(n), i.insertAdjacentHTML("beforeend", "<small>De berging naast de wc wordt een badkamer met inloopdouche. Beneden blijven het toilet, de wastafel en de spiegel staan. Afvoer, ventilatie en draagkracht zijn nog niet onderzocht.</small>");
 }
 function Ht(){
+  if(Be("#inspectPart"))Be("main").append(Be("#inspectPart"))
   const panel=Be("aside article"),prev=panel.scrollTop,key=[Se,bt,Lt].join("/")
   if(Lt&&(!ht.home.items[Lt]&&!Y.objects[Lt]||ht.home.items[Lt]&&ht.home.items[Lt].userData.l!==Se))Lt=""
   renderStudio()
@@ -15015,7 +15014,7 @@ In.onkeydown = (i) => {
 };
 Be("#address").onclick = () => zt(0);
 Be("#edit").onclick = () => {if(bt===4){bt=0;Ht()}Yn(false)};
-Be("#close").onclick = () => {if(bt===4){bt=0;Ht()}Yn(true)};
+Be("#close").onclick = () => {ht.sim.cancelEdit();if(bt===4){bt=0;Ht()}Yn(true)};
 try {
   if (ht = await z_(Be("#stage"), qc, (i) => {
     St(), Object.assign(Y.objects[i.name] ??= {}, { x: i.position.x, z: i.position.z });

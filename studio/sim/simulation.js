@@ -8,6 +8,26 @@ function installSimulation(ctx){
  const btn=(title,fn,cls='field')=>{const b=Ie('',fn,cls);b.textContent=title;return b}
  const box=(parent,tag,cls='',text='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
  const hud=box($('main'),'div','simHud'),hint=box($('main'),'div','simHint'),pin=box($('main'),'div','pin')
+ const inspector=makeInspector(ctx)
+ let picking=false
+ const pipette=btn('Details',()=>{
+  if(measure)tape()
+  selectPart(!picking)
+ },'detailPick')
+ function selectPart(on){
+  picking=on;pipette.classList.toggle('active',on);pipette.setAttribute('aria-pressed',String(on))
+  canvas.style.cursor=on?'crosshair':''
+  if(on){if(Ts())Yn(true);Wn('Klik op een onderdeel voor kleur en afwerking')}
+ }
+ $('#tools').append(pipette)
+ function inspect(hit){
+  hud.replaceChildren();hint.textContent=''
+  if(bt!==1)openTab(1)
+  Yn(false)
+  const ok=inspector.show(hit)
+  if(ok){const p=$('aside article');p.prepend($('#inspectPart'));p.scrollTop=0}
+  return ok
+ }
  const hub=btn('Beleven',()=>openTab(5),'hub')
  $('#tools').prepend(hub)
  const shortcuts=box($('aside section'),'div','contextLine')
@@ -23,6 +43,7 @@ function installSimulation(ctx){
  function mark(p,color){return make(markers,p.x,p.y,p.z,.065,.065,.065,color)}
  function clearMarks(){points=[];route=[];clean(markers);redraw()}
  function tape(){
+  inspector.restore();selectPart(false)
   clearMarks();measure=!measure;hud.replaceChildren()
   if(measure){hud.append(btn('Meting stoppen',tape,'primary'));hint.textContent='Kies twee punten in het model';Ts()&&Yn(true)}
   else hint.textContent=''
@@ -78,7 +99,13 @@ function installSimulation(ctx){
   const b={id,level:Se,x:ctx.walk?eye.x+1.5*Math.sin(ctx.yaw):4.8,z:ctx.walk?eye.z-1.5*Math.cos(ctx.yaw):-3,len:200,depth:10,height:265,angle:0,gap:0,lintel:220,color:'#e6d9c8',...props}
   chosen=id;bt=6;Lt='';Yn(false);vt(()=>{(Y.structures??=[]).push(b)})
  }
- function refresh(){world=layoutGeometry(ctx)}
+ function refresh(){
+  const old=world.doors
+  world=layoutGeometry(ctx)
+  for(const {r} of old)if((r.wait||r.autoSide)&&!world.doors.some(d=>d.r===r)){
+   r.wait=false;r.on=false;r.goal=0;r.autoSide=0
+  }
+ }
  function unlocked(d){
   for(let i=1;i<=16;i++){
    const b=d.pose(i*d.r.angle/16)
@@ -86,7 +113,11 @@ function installSimulation(ctx){
   }
   return 1
  }
- function obstacles(){return world.blocks.concat(world.doors.map(d=>d.pose(d.r.hinge.rotation.y)))}
+ const doorKey=btn('Deur openen',()=>{},'doorKey')
+ doorKey.hidden=true
+ $('main').append(doorKey)
+ const entry=passageAssistant(ctx,doorKey,()=>({doors:world.doors,radius:pref.diameter/200,reach:pref.reach/100,auto:pref.auto}),toggle,tone)
+ function obstacles(){return world.blocks.concat(world.doors.map(entry.barrier).filter(Boolean))}
  function free(x,z){return !obstacles().some(o=>clearance(o,x,z)<pref.diameter/200)}
  function ground(x,z){
   return inside(x,z)||[.1,.19,.24].some(e=>(inside(x-e,z)&&inside(x+e,z))||(inside(x,z-e)&&inside(x,z+e)))
@@ -109,6 +140,7 @@ function installSimulation(ctx){
   o.connect(v);v.connect(audio.destination);o.start();o.stop(now+length)
  }
  function toggle(id,automatic=false){
+  if(ctx.walk)ctx.person.reach()
   if(id==='pui'){
    if(automatic&&Y.slide>=99)return
    vt(()=>Y.slide=automatic||Y.slide<60?100:0);tone(165);return
@@ -116,24 +148,33 @@ function installSimulation(ctx){
   const rec=home.sceneControls.get(id)
   if(!rec?.hinge){Wn(home.toggleControl(id)||'Bediening');redraw();return}
   const door=world.doors.find(d=>d.id===id)
+  if(door&&entry.isDoor(id)&&rec.on){
+   entry.manual(door)
+   if(!automatic&&bt===5)Ht()
+   return
+  }
   const amount=rec.on?0:door?unlocked(door):1
   if(!automatic&&door&&rec.on&&ctx.walk){
    for(let i=0;i<=12;i++)if(clearance(door.pose(rec.hinge.rotation.y*i/12),eye.x,eye.z)<pref.diameter/200){Wn('Doe een stap opzij om de deur te sluiten');return}
   }
   if(!rec.on&&amount<1)Wn('Geblokkeerd · maximaal '+Math.round(Math.abs(amount*rec.angle)*180/Math.PI)+'°')
-  if(!amount&&!rec.on)return
+  if(!amount&&!rec.on){rec.failedUntil=performance.now()+1800;return}
+  rec.autoSide=automatic&&door?entry.side(door):0
+  rec.latched=false;rec.wait=false
   rec.on=amount>0;rec.goal=rec.angle*amount;tone(225,.19)
   if(!automatic&&bt===5)Ht()
   redraw()
  }
  function walk(dest,dir,ramp){
+  if(inspector.opened())inspector.restore()
   const radius=pref.diameter/200,initial=eye.clone(),all=obstacles()
+  entry.contact(dest)
   if(pref.auto)for(const o of all){
    if(!['door','slide'].includes(o.kind))continue
    const d=clearance(o,dest.x,dest.z)
    if(d<radius+.12&&d<clearance(o,eye.x,eye.z)-.002){
     if(o.kind==='slide'&&Y.slide<99)toggle('pui',true)
-    if(/^(door-|kitchendoor)/.test(o.id)&&!home.sceneControls.get(o.id)?.on)toggle(o.id,true)
+
    }
   }
   for(const axis of ['x','z']){
@@ -151,6 +192,7 @@ function installSimulation(ctx){
   }
   return len>0
  }
+ const sky=daylight(ctx)
  const ambient=scene.children.find(m=>m.isHemisphereLight)
  const grain=document.createElement('canvas');grain.width=grain.height=128
  const paint=grain.getContext('2d')
@@ -162,14 +204,15 @@ function installSimulation(ctx){
  let lightKey=''
  function lighting(){
   const {hour,quality}=pref,key=hour+'/'+quality+'/'+Se+'/'+ot
+  sky.update(pref)
   if(key===lightKey)return
   lightKey=key
   const classic=quality===1&&hour===14,day=clamp(Math.sin((hour-6)*Math.PI/14),0,1),t=(hour-13)*.215
   sun.position.set(...(classic?[13,17,1]:[4+Math.sin(t)*18,3+day*16,-5+Math.cos(t)*14]))
-  sun.intensity=classic?2.1:day*(quality===2?2.55:2)
+  sun.intensity=classic?2.1:day*(quality>=2?2.55:2)
   sun.color.set(classic?16773081:day>.72?0xffefdb:0xffae72)
   if(ambient){
-   ambient.intensity=classic?1.9:.82+day*(quality===2?.86:1.04)
+   ambient.intensity=classic?1.9:(quality===3?.46:.76)+day*(quality===3?.97:1.05)
    ambient.color.set(classic?16775935:day>.45?0xfff7f0:0xffc892)
    ambient.groundColor.set(classic?16113612:day>.45?0xf1d6be:0x9b6b57)
   }
@@ -181,15 +224,16 @@ function installSimulation(ctx){
     const mat=m.material,key=m.userData.finish||''
     if(!/stof|linnen|bank|boucle|fluweel|gordijn|tapijt|hout|eiken|noten|kleed|kussen|sprei|roest|muur/i.test(key))return
     if(!mat.userData.base)mat.userData.base={roughness:mat.roughness}
-    mat.bumpMap=quality===2?mat.map||weave:null;mat.bumpScale=key==='muur'?.002:.014
-    mat.roughness=quality===2?(/hout|eiken|noten/i.test(key)?.43:.91):mat.userData.base.roughness
+    mat.bumpMap=quality>=2?mat.map||weave:null;mat.bumpScale=key==='muur'?.002:.014
+    mat.roughness=quality>=2?(/hout|eiken|noten/i.test(key)?.43:.91):mat.userData.base.roughness
     mat.needsUpdate=true
    })
   }
-  canvas.style.filter=classic?'':('brightness('+(day*.32+.68)+') saturate('+(quality===2?1.09:1)+')')
+  canvas.style.filter=classic?'':('brightness('+(day*.32+.68)+') saturate('+(quality>=2?1.09:1)+')')
   redraw()
  }
  function leave(restore=true){
+  inspector.restore()
   if(rest&&restore){eye.copy(rest.eye);ctx.turn(rest.yaw,-.12)}
   rest=null;hud.replaceChildren();if(!measure)hint.textContent='';redraw()
  }
@@ -199,13 +243,14 @@ function installSimulation(ctx){
   rest??={eye:eye.clone(),yaw:ctx.yaw,id}
   const target=home.items[Se?'1-bureau':'0-tv-meubel']?.position
   let yaw=target?Math.atan2(target.x-b.x,b.z-target.z):0
-  if(lying)yaw=(Se?Math.PI/2:Math.PI)+g.rotation.y
+  if(lying)yaw=(Se?Math.PI:0)-g.rotation.y
   else if(g.userData.code==='domaso'){
    const table=home.items['0-eettafel']?.position
    if(table)yaw=Math.atan2(table.x-b.x,b.z-table.z)
   }
+  rest.lying=lying;rest.yaw=rest.yaw??ctx.yaw;rest.facing=yaw
   eye.set(b.x,lying?.82:1.21,b.z)
-  ctx.turn(yaw,lying?.24:-.09)
+  ctx.turn(ot===3&&lying?yaw+Math.PI*.73:yaw,ot===3?0:lying?.24:-.09)
   hud.replaceChildren(btn('Opstaan',()=>leave(),'primary'))
   if(lying)hud.append(btn('Slapen tot 08.00',()=>{pref.hour=8;persist();lighting();canvas.animate([{opacity:1},{opacity:0},{opacity:1}],1200);Wn('Goedemorgen · 08.00 uur');if(bt===5)Ht()}))
   redraw()
@@ -219,13 +264,28 @@ function installSimulation(ctx){
   const act=fn=>()=>distance<=pref.reach/100?fn():Wn('Kom dichterbij · bereik '+pref.reach+' cm')
   hud.replaceChildren()
   if(divider){chosen=divider;openTab(6);return true}
-  if(control){act(()=>toggle(control))();return true}
+  if(control){
+   if(entry.isDoor(control)&&world.doors.some(d=>d.id===control&&clearance(d.pose(0),eye.x,eye.z)<pref.reach/100))toggle(control)
+   else act(()=>toggle(control))()
+   if(!Ts()&&!document.body.classList.contains('collapsed')){
+    if(control.startsWith('glass-')){
+     const room=Se?0:control.includes('window-28-')?0:control.includes('window-20-')?3:control.includes('window-37-')?2:1
+     et=room;openTab(4)
+    }else if(entry.isDoor(control)||control==='upperwindow'){
+     openTab(5)
+     const link=[...document.querySelectorAll('aside [data-remote]')].find(b=>b.dataset.remote===control)
+     if(link){const group=link.closest('details');if(group)group.open=true;link.classList.add('activeControl');link.scrollIntoView({block:'center'})}
+    }else if(control==='pui')openTab(3)
+   }
+   return true
+  }
   if(paint){
    if(bt===6&&ctx.floor<2){editWall(m);return true}
-   showWallPaint(m);return true
+   inspect(hit);return true
   }
-  if(!g&&!shop){hint.textContent='';return false}
+  if(!g&&!shop){hint.textContent='';return inspect(hit)}
   if(g){
+   if(!g.userData.current&&!Ts()&&!document.body.classList.contains('collapsed'))qc(g.name)
    const code=g.userData.code
    if(/^(regalo|leesfauteuil|fauteuil|bed|logeerbed|werkstoel|domaso|haakstoel|haakkruk|loungebank|tuinstoel|schoenenbank)/.test(code)){
     hud.append(btn('Zitten',act(()=>sit(g.name)),'primary'))
@@ -234,16 +294,29 @@ function installSimulation(ctx){
    if(!g.userData.current)hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
   }
   if(shop)hud.append(btn('Product',()=>showFurnitureShop(shop)))
+  hud.append(btn('Kleur',()=>inspect(hit)))
   if(hud.children.length){hint.textContent=(g?as[g.userData.code]:'Product')+' · '+Math.round(distance*100)+' cm';return true}
   return false
  }
  function tap(ray){
-  if(!ctx.walk&&!measure&&bt!==6)return false
+  if(!ctx.walk&&(Y.stack||Y.street)&&!measure&&!picking)return false
   const meshes=[]
-  home.layers[Se].traverseVisible(m=>{if(m.isMesh&&(!m.material.transparent||m.userData.control||m.userData.part?.startsWith('vloer')))meshes.push(m)})
+  home.layers[Se].traverseVisible(m=>{if(m.isMesh&&!m.userData.mask&&(picking||!m.material.transparent||m.userData.control||m.userData.part?.startsWith('vloer')))meshes.push(m)})
   const hit=ray.intersectObjects(meshes,false)[0]
   if(measure){if(hit)measureAt(hit.point);else Wn('Klik op een oppervlak');return true}
   if(!hit){if(!rest){hud.replaceChildren();hint.textContent=''}return false}
+  if(picking){
+   selectPart(false)
+   if(hit.object.userData.divider){chosen=hit.object.userData.divider;openTab(6);return true}
+   return inspect(hit)
+  }
+  if(inspector.opened())inspector.restore()
+  if(!ctx.walk&&bt!==6){
+   if(hit.object.userData.divider){chosen=hit.object.userData.divider;openTab(6);return true}
+   if(hit.object.parent?.userData?.code){qc(hit.object.parent.name);return true}
+   if(hit.object.userData.control&&bt!==1){toggle(hit.object.userData.control);return true}
+   return inspect(hit)
+  }
   if(bt===6&&!ctx.walk&&!hit.object.userData.paint&&!hit.object.userData.divider)return false
   if(rest){leave();return true}
   return interact(hit.object,hit)||ctx.walk
@@ -375,12 +448,15 @@ function installSimulation(ctx){
  function experience(p){
   box(p,'h3','','Beeldkwaliteit')
   const row=box(p,'div','simChoices')
-  ;['Licht','Klassiek','Detail'].forEach((label,i)=>{
+  ;['Licht','Klassiek','Detail','Studio'].forEach((label,i)=>{
    const b=btn(label,()=>{pref.quality=i;persist();lighting();Ht()},pref.quality===i?'active':'')
    b.disabled=!ctx.gpu;row.append(b)
   })
-  box(p,'small','',ctx.gpu?['Voor mobiel, zonder schaduwen.','De vertrouwde weergave bij 14 uur.','Meer resolutie, reliëf en warmer licht.'][pref.quality]:'Softwareweergave actief. Voor de drie kwaliteitsstanden is WebGL 2 nodig.')
-  slider(p,'Tijd',pref.hour,0,23,' u',v=>{pref.hour=v;persist();lighting()})
+  box(p,'small','',ctx.gpu?['Voor mobiel, zonder schaduwen.','De vertrouwde weergave bij 14 uur.','Meer resolutie, reliëf en warmer licht.','Contactschaduwen en lokale lichtbronnen. Geschikt voor krachtigere apparaten.'][pref.quality]:'Softwareweergave actief. Voor alle kwaliteitsstanden is WebGL 2 nodig.')
+  slider(p,'Tijd',pref.hour,0,23,' u',v=>{pref.hour=v;persist();lighting();times.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',[8,14,19,23][i]===v))})
+  slider(p,'Binnenlicht',pref.indoor??80,0,100,'%',v=>{pref.indoor=v;persist();lighting();redraw()})
+  const times=box(p,'div','simChoices')
+  for(const [hour,label] of [[8,'Ochtend'],[14,'Dag'],[19,'Avond'],[23,'Nacht']])times.append(btn(label,()=>{pref.hour=hour;persist();lighting();Ht()},pref.hour===hour?'active':''))
   box(p,'h3','','Leefbaarheid')
   p.append(btn('Test mijn inrichting',report,'field primary'),btn('Afstand meten',tape))
   box(p,'h3','','Rondlopen')
@@ -391,19 +467,20 @@ function installSimulation(ctx){
    const el=box(box(p,'label','',label),'input');el.type='checkbox';el.checked=pref[key]
    el.onchange=()=>{pref[key]=el.checked;persist();tone(190)}
   }
-  box(p,'p','','Sleep om te kijken en loop met WASD of de pijlen. Tik op een deur, raam, stoel of bed. Met E bedien je wat je aankijkt. Esc stopt de actie.')
+  box(p,'p','','Sleep om te kijken en loop met WASD of de pijlen. Tik op een deur, raam, stoel of bed. Met E bedien je wat je aankijkt. F bedient de dichtstbijzijnde deur. Bij automatisch openen sluit de deur na het passeren. Esc stopt de actie.')
   const controls=[...home.sceneControls].filter(([id,r])=>r.level===Se&&r.hinge&&home.visibleInScene(r.hinge)&&r.hinge.children.some(m=>m.visible))
   if(controls.length){
    box(p,'h3','','Bediening op afstand')
    for(const [id,r] of controls){
     const pos=r.hinge.position,near=_n[Se].slice(0,Se?4:8).sort((a,b)=>Math.hypot(a[2]-pos.x,a[3]-pos.z)-Math.hypot(b[2]-pos.x,b[3]-pos.z))[0]
     const b=btn((/glass-|upperwindow/.test(id)?'Raam':id.startsWith('guest')?'Kast':'Deur')+' · '+near[0]+' '+(controls.findIndex(c=>c[0]===id)+1),()=>toggle(id),'item remote')
-    box(b,'strong','',r.on?'Sluiten':'Openen');p.append(b)
+    box(b,'strong','',r.on?'Sluiten':'Openen');b.dataset.remote=id;p.append(b)
    }
   }
  }
+ const sidebar=studioPanel(ctx,{btn,box,inspect,selectPart,report,tape,toggle})
  function panel(p){
-  shortcuts.textContent=['3e verdieping','4e verdieping','Dakterras'][Se]+'  /  '+(ctx.walk?oa(et):H_[ot])
+  shortcuts.textContent=['3e verdieping','4e verdieping','Dakterras'][Se]+'  /  '+(Lt&&home.items[Lt]?as[home.items[Lt].userData.code]:ctx.walk?oa(et):H_[ot])
   if(bt===5)experience(p)
   if(Ts())$('#tabs button.active')?.scrollIntoView({block:'nearest',inline:'nearest'})
   if(bt===6)building(p)
@@ -429,13 +506,14 @@ function installSimulation(ctx){
    }
   }
   $('#tabs').querySelectorAll('button').forEach((b,i)=>{b.disabled=Se===2&&i===4;b.setAttribute('aria-pressed',String(i===bt))})
+  sidebar.render(p)
  }
  function sync(reset){
   if(lastLevel!==Se||lastMode!==ot){
    leave(false);clearMarks();if(measure)tape()
    lastLevel=Se;lastMode=ot
   }
-  partitions();refresh();lighting()
+  partitions();refresh();lighting();if(pref.quality===3)sky.shadows(world);inspector.sync()
   if(rest&&(!home.items[rest.id]||!home.visibleInScene(home.items[rest.id])))leave()
   if(reset)settle()
   pin.hidden=!ctx.walk
@@ -444,6 +522,7 @@ function installSimulation(ctx){
  let previousRoom=-1
  function tick(dt,now){
   if(!ht)return
+  entry.tick()
   for(const r of home.sceneControls.values())if(r.goal!=null){
    const d=r.goal-r.hinge.rotation.y
    r.hinge.rotation.y+=clamp(d,-dt*3.4,dt*3.4)
@@ -452,6 +531,10 @@ function installSimulation(ctx){
   }
   if(!ctx.walk||ctx.stairs||measure||rest||now-clock<240)return
   clock=now
+  if(bt===5)for(const b of document.querySelectorAll('[data-remote]')){
+   const r=home.sceneControls.get(b.dataset.remote),text=r.wait?'Open houden':r.on?'Sluiten':'Openen'
+   if(b.lastChild.textContent!==text)b.lastChild.textContent=text
+  }
   if(Math.abs(eye.y-(pref.height-12)/100)>.001){settle();redraw()}
   if(Se<2&&Object.values(ctx.keys).some(Boolean)&&bt!==4){
    const x=eye.x,z=eye.z
@@ -463,10 +546,11 @@ function installSimulation(ctx){
  }
  window.addEventListener('keydown',e=>{
   if(e.target.matches('input:not([type=checkbox]):not([type=range]),select,textarea')||document.querySelector('dialog[open]'))return
-  if(e.key==='Escape'){if(measure)tape();else leave()}
+  if(e.key.toLowerCase()==='f'&&ctx.walk&&!e.repeat)entry.act()
+  if(e.key==='Escape'){if(inspector.opened())inspector.restore();else if(picking)selectPart(false);else if(measure)tape();else leave()}
   if(e.key.toLowerCase()==='e'&&ctx.walk&&!e.repeat){
    const ray=new xl();ray.setFromCamera(new pe(0,0),ctx.camera);tap(ray)
   }
  })
- return {panel,sync,tick,tap,free,walk,leave,measuring:()=>measure,resting:()=>!!rest,settle,report}
+ return {panel,sync,tick,tap,height:()=>pref.height,eyeHeight:()=>(pref.height-12)/100,pose:()=>rest&&{lying:rest.lying,yaw:rest.facing},cancelEdit:inspector.restore,inspect,picking:()=>picking,free,walk,leave,measuring:()=>measure,resting:()=>!!rest,settle,report}
 }
