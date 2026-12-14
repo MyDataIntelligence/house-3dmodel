@@ -94,7 +94,9 @@ function render(){
  $('select').selectedIndex=level
  document.body.classList.toggle('walk',mode>=2)
  document.body.classList.toggle('window-mode',tab===4)
- $('#cut').hidden=mode!==0||level===2
+ $('#cut').hidden=mode>=2||level===2
+ $('#cut').textContent='Muurhoogte'
+ $('#cut').setAttribute('aria-label','Muurhoogte wisselen')
  $('#modes').replaceChildren(...modes.map((t,i)=>button(t,()=>chooseMode(i),i===mode?'active':'')))
  $('#tabs').replaceChildren(...tabs.map((t,i)=>button(t,()=>{if(i===3&&level!==0){level=0;mode=0;room=0;state.street=false}tab=i;selected='';render()},tab===i?'active':'')))
  const tray=level===0?[0,8,2,6,1,10]:level===1?[0,4,1,2]:[0,1,2]
