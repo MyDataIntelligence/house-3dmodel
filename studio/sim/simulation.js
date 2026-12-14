@@ -285,7 +285,7 @@ function installSimulation(ctx){
   if(g){
    if(!g.userData.current&&!Ts()&&!document.body.classList.contains('collapsed'))qc(g.name)
    const code=g.userData.code
-   if(/^(regalo|leesfauteuil|fauteuil|bed|logeerbed|werkstoel|domaso|haakstoel|haakkruk|loungebank|tuinstoel|schoenenbank)/.test(code)){
+   if(isSeat(code)){
     hud.append(btn('Zitten',()=>sit(g.name),'primary'))
     if(/bed|regalo/.test(code))hud.append(btn('Liggen',()=>sit(g.name,true)))
    }
@@ -296,11 +296,15 @@ function installSimulation(ctx){
   if(hud.children.length){hint.textContent=(g?as[g.userData.code]:'Product')+' · '+Math.round(distance*100)+' cm';return true}
   return false
  }
- function tap(ray){
-  if(!ctx.walk&&(Y.stack||Y.street)&&!measure&&!picking)return false
+ function pick(ray){
   const meshes=[]
   home.layers[Se].traverseVisible(m=>{if(m.isMesh&&!m.userData.mask&&(picking||!m.material.transparent||m.userData.control||m.userData.part?.startsWith('vloer')))meshes.push(m)})
-  const hit=ray.intersectObjects(meshes,false)[0]
+  return ray.intersectObjects(meshes,false)[0]
+ }
+ const menu=furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall:id=>{chosen=id;openTab(6)}})
+ function tap(ray){
+  if(!ctx.walk&&(Y.stack||Y.street)&&!measure&&!picking)return false
+  const hit=pick(ray)
   if(measure){if(hit)measureAt(hit.point);else Wn('Klik op een oppervlak');return true}
   if(!hit){if(!rest){hud.replaceChildren();hint.textContent=''}return false}
   if(picking){
@@ -505,8 +509,12 @@ function installSimulation(ctx){
   }
   $('#tabs').querySelectorAll('button').forEach((b,i)=>{b.disabled=Se===2&&i===4;b.setAttribute('aria-pressed',String(i===bt))})
   sidebar.render(p)
+  if(bt===2)for(const b of p.querySelectorAll('[data-furniture]')){
+   b.oncontextmenu=e=>{if(menu.show(home.items[b.dataset.furniture],null,e.clientX,e.clientY))e.preventDefault()}
+  }
  }
  function sync(reset){
+  menu.close()
   if(lastLevel!==Se||lastMode!==ot){
    leave(false);clearMarks();if(measure)tape()
    lastLevel=Se;lastMode=ot

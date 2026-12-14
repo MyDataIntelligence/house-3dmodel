@@ -51,7 +51,17 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(650)
     page.locator('#stage canvas').click(position={'x':386,'y':545})
     assert int(page.locator('.simHint').inner_text().split()[-2]) > 145
-    click('Zitten')
+    canvas=page.locator('#stage canvas')
+    pos={'x':386,'y':545}
+    canvas.click(position=pos,button='right')
+    menu=page.locator('#objectMenu')
+    assert menu.get_attribute('aria-label')=='Hoekbank Regalo'
+    menu.get_by_text('Dupliceren').click()
+    assert any(k.startswith('extra-') for k in state()['objects'])
+    page.click('#undo')
+    assert not any(k.startswith('extra-') for k in state()['objects'])
+    canvas.click(position=pos,button='right')
+    menu.get_by_text('Zitten').click()
     assert check("rest.id==='0-regalo'")
     click('Opstaan')
     click('3D-model')

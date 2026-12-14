@@ -33,3 +33,9 @@ De klok stuurt sfeerlicht en simuleert geen zonbaan. Detail voegt materiaalreli�
 - Details selecteert één geometrisch onderdeel, ook van een vaste inrichting. De kleurenkaart heeft directe voorvertoning en slaat wijzigingen in coatings of wallPaint op. Verfdetails biedt de bestaande deelvlakken en productcodes. Verzamelobjecten zonder eigen modelidentiteit delen soms een afwerking. Een functionele bediening zoals openen is alleen beschikbaar waar zo'n handeling gemodelleerd is.
 - Studio gebruikt lokale lichtbronnen, contactschaduwen en materiaalreliëf. De tijd regelt de kleur van de omgeving en de gesimuleerde raamverlichting in de twee straatfoto's. Binnenlicht regelt de lokale lichtsterkte. Het zijn geen live beelden. In Licht staan extra puntlichten uit.
 - In Volgen gebruikt body.js een geleed figuur met gestileerde loop-, trap-, reik- en rustbewegingen. Rondlopen toont een eerstepersoonsperspectief. Het model heeft geen gesimuleerde vingers of exacte handcontacten.
+
+### Meubelmenu
+
+Klik met rechts op een meubel in 3D of tijdens het rondlopen. Op een aanraakscherm houd je het meubel ongeveer een halve seconde vast. Bewegen annuleert het lang indrukken. Rechtsklikken werkt ook in de meubellijst. Sluit het menu met Escape of tik erbuiten.
+
+In Plan kun je onder andere draaien, dupliceren, verbergen en de maten aanpassen. Controleer na het dupliceren de vrije ruimte. Kies bij een zitmeubel of bed een houding. Bij vaste onderdelen kun je de afwerking wijzigen. Voor een zelf geplaatste wand opent het menu de wandinstellingen.

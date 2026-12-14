@@ -162,3 +162,13 @@ aside article[data-tab="0"] .item span{font-weight:550}
 body:has(#inspectPart:not([hidden])) .doorKey,body:has(.simHud:not(:empty)) .doorKey{display:none}
 .doorKey{top:auto;bottom:221px;font-size:12px;padding:8px 13px}
 @media(max-width:850px){.doorKey{bottom:274px}body:not(.collapsed) .doorKey{display:none}}
+#stage canvas{-webkit-touch-callout:none;user-select:none}
+#objectMenu{position:fixed;z-index:20;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 16px);width:min(249px,calc(100vw - 16px));background:var(--paper);border:1px solid #dedbd1;border-radius:17px;padding:6px;box-shadow:0 12px 48px #30241438,0 2px 6px #30241418}
+#objectMenu>div{padding:10px 12px 12px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:14px;font-weight:650}
+#objectMenu small{margin-top:3px;font-variant-numeric:tabular-nums}
+#objectMenu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 10px;font-size:13px}
+#objectMenu button:focus-visible,#objectMenu button:hover{background:#e5eee7;outline:none}
+#objectMenu button span{width:20px;text-align:center;font-size:17px;line-height:20px;color:var(--pine)}
+#objectMenu .use{font-weight:600;color:var(--pine)}
+#objectMenu .remove{color:#943b30}
+@media(pointer:coarse){#objectMenu button{min-height:42px}}

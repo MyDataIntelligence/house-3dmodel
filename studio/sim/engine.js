@@ -14583,7 +14583,7 @@ async function z_(i, e, t) {
   }
   sim=installSimulation({home:f,scene:a,views:d.views,renderer:s,gpu:!!r,sun:h,eye:k,camera:l,canvas:o,inside:re,redraw:ae,keys:H,ray:q,person:g,
     get yaw(){return L},get floor(){return S},get walk(){return A},get stairs(){return stair},get cut(){return A?3:C===1?.37:R},
-    turn(y,pitch){L=y;U=pitch},refresh:()=>{I=true}
+    cancelDrag(){v=null;shopPointer=null;c.enabled=!A},turn(y,pitch){L=y;U=pitch},refresh:()=>{I=true}
   })
   let it = 0;
   function P(B) {
@@ -14791,11 +14791,11 @@ function renderStudio() {
         };
       }
     }
-    n("<h3>Inrichting \xB7 " + r.length + "</h3><p>Sleep in het model of kies een meubel om het te draaien, te verplaatsen of te verbergen.</p>");
+    n("<h3>Inrichting \xB7 " + r.length + "</h3><p>Klik rechts op een meubel in het model voor acties. Op je telefoon houd je het even ingedrukt.</p>");
     const s = {};
     for (const [o, a] of r) {
       const l = a.userData.code, c = s[l] = (s[l] || 0) + 1;
-      t.append(Ie("<span>" + as[l] + (c > 1 ? " " + c : "") + "</span>" + (Y.objects[o]?.hidden ? "Verborgen" : "\u203A"), () => qc(o), "item " + (o === Lt ? "active" : "")));
+      t.append(Ie("<span>" + as[l] + (c > 1 ? " " + c : "") + "</span>" + (Y.objects[o]?.hidden ? "Verborgen" : "\u203A"), () => qc(o), "item " + (o === Lt ? "active" : "")));t.lastChild.dataset.furniture=o;
     }
   }
 }
