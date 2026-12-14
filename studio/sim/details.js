@@ -104,7 +104,12 @@ function makeInspector(ctx){
     const b=button(name,()=>{spec[key]=!spec[key];b.classList.toggle('active',spec[key]);draw()},spec[key]?'active':'')
     el('.partLine').append(b)
    }
-  }else el('.partLine').append(button('Verfdetails',()=>{restore();showWallPaint(m);paintCode.value=spec.color;syncPaintInput()}))
+  }else{
+   const d=paintEntry(wall)
+   const task=planNode(root,'small',[paintLabel(d),d.phase,d.note].filter(Boolean).join(' · ')||'Nog geen verf gepland')
+   el('.actions').before(task)
+   el('.partLine').append(button('Verf en taak',()=>{restore();showWallPaint(m);paintCode.value=spec.color;syncPaintInput();previewWall()}))
+  }
   function commit(reset){
    restore()
    vt(()=>{

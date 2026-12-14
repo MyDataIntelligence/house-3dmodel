@@ -30,7 +30,13 @@ with sync_playwright() as playwright:
     def click(text, scope='body'):
         page.locator(scope).get_by_role('button',name=text,exact=True).first.click()
     def tab(text):
-        click(text,'#tabs')
+        if text in ('Meubels','Raambekleding','Kleuren'):
+            click('Inrichten','#tabs')
+            if text!='Meubels':click(text,'.subNav')
+        elif text=='Wanden':
+            click('Verbouwen','#tabs')
+            click(text,'.subNav')
+        else:click(text,'#tabs')
     def check(code):
         return page.evaluate('()=>{const {world,ctx,eye,rest}=inspectScene();return '+code+'}')
     def state():
@@ -38,7 +44,7 @@ with sync_playwright() as playwright:
     def slider(name,v):
         page.get_by_label(name,exact=True).evaluate('(el,v)=>{el.value=v;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"))}',str(v))
     def report():
-        tab('Beleven')
+        tab('Verbouwen')
         click('Test mijn inrichting')
         page.wait_for_selector('.reportMap')
         text=page.locator('.results').inner_text()
@@ -47,7 +53,10 @@ with sync_playwright() as playwright:
         return text
     assert check('ctx.gpu') or os.getenv('ALLOW_SOFTWARE')
     # The living room preset looks at the sofa from about 2.6 metres away.
-    click('Rondlopen')
+    assert page.locator('#tabs button').all_inner_texts()==['Ruimtes','Inrichten','Verbouwen','Omgeving']
+    click('Rondlopen','#modes')
+    assert not page.locator('aside').is_visible()
+    page.click('#edit')
     page.wait_for_timeout(650)
     page.locator('#stage canvas').click(position={'x':386,'y':545})
     assert int(page.locator('.simHint').inner_text().split()[-2]) > 145
@@ -71,9 +80,13 @@ with sync_playwright() as playwright:
     assert check('ctx.home.sceneControls.get("living-tv").on')
     click('Tv uit','.simHud')
     click('Opstaan')
-    click('3D-model')
+    click('Ontwerpen','#modes')
     baseline=report()
     assert 'Woonkamer' in baseline and 'Bed links' in baseline and 'ruim' in baseline
+    tab('Omgeving')
+    click('Bewolkt')
+    assert check('ctx.views.children[0].material.color.r < .75')
+    click('Helder')
     click('Studio')
     click('Nacht')
     assert check('ctx.views.children[0].material.color.r < .1')
@@ -88,7 +101,7 @@ with sync_playwright() as playwright:
     click('Klassiek')
     slider('Tijd',14)
     print('quality, time and routes',flush=True)
-    tab('Bouwen')
+    tab('Wanden')
     click('+ Scheidingswand')
     slider('Lengte',110)
     slider('X',263)
@@ -96,11 +109,11 @@ with sync_playwright() as playwright:
     snap('wall')
     assert state()['structures'][0]['len']==110
     assert report()!=baseline
-    tab('Bouwen')
+    tab('Wanden')
     slider('Opening',90)
     assert state()['structures'][0]['gap']==90
     page.reload()
-    tab('Bouwen')
+    tab('Wanden')
     click('Wand verwijderen')
     assert not state()['structures']
     page.click('#undo')
@@ -109,7 +122,7 @@ with sync_playwright() as playwright:
     assert not state()['structures']
     print('wall and history',flush=True)
     click('Bovenaan')
-    tab('Beleven')
+    tab('Verbouwen')
     click('Afstand meten')
     cv=page.locator('#stage canvas')
     cv.click(position={'x':494,'y':370})
@@ -139,7 +152,7 @@ with sync_playwright() as playwright:
     tab('Ruimtes')
     cv.click(position={'x':510,'y':566})
     snap('choices')
-    assert page.locator('#tabs .active').inner_text()=='Meubels'
+    assert page.locator('#tabs .active').inner_text()=='Inrichten'
     click('Kleur','.simHud')
     page.locator('#inspectPart .swatches button').nth(6).click()
     click('Toepassen','#inspectPart')
@@ -153,23 +166,27 @@ with sync_playwright() as playwright:
     click('Opstaan')
     assert not check('!!rest')
     print('measure, select, sleep',flush=True)
-    tab('Beleven')
-    page.locator('aside summary').filter(has_text='Bediening op afstand').click()
-    page.locator('article button.remote').filter(has_text='Raam').first.click()
+    tab('Raambekleding')
+    page.locator('article button.remote').first.click()
     page.wait_for_timeout(1300)
     assert check('[...ctx.home.sceneControls].some(([k,r])=>k.startsWith("glass-")&&r.hinge.rotation.y!==0)')
-    page.locator('#level select').select_option(index=1)
-    tab('Plan')
+    tab('Ruimtes')
+    click('Boven','aside')
+    tab('Verbouwen')
     assert check('ctx.floor')==1
     assert 'Werkplek 1' in report()
-    tab('Ramen')
+    tab('Raambekleding')
+    assert page.get_by_label('Ruimte met ramen').input_value()=='5'
+    page.get_by_label('Ruimte met ramen').select_option(label='Keuken')
+    assert not page.get_by_label('Gordijnen dicht').count()
+    page.get_by_label('Ruimte met ramen').select_option(label='Kantoor')
     snap('curtains')
     tab('Ruimtes')
     click('Woonlaag','aside')
     tab('Ruimtes')
     page.locator('aside article .item').filter(has_text='Hal').first.click()
     page.evaluate('()=>{const {ctx,eye}=inspectScene();eye.set(2.53,1.78,-2.62);ctx.turn(Math.PI,0);ctx.redraw()}')
-    tab('Beleven')
+    tab('Omgeving')
     page.get_by_label('Deuren automatisch openen').uncheck()
     page.keyboard.down('w')
     page.wait_for_timeout(1800)
@@ -201,16 +218,24 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width':390,'height':844})
     page.click('#close')
     snap('mobile')
+    click('Meer','#tools')
+    click('Volgen','#cameraMode')
+    assert page.locator('#cameraMode .active').inner_text()=='Volgen'
+    click('Eigen ogen','#cameraMode')
+    click('Minder','#tools')
     page.click('#edit')
     tab('Meubels')
     assert page.locator('aside').evaluate('el=>el.scrollWidth<=el.clientWidth')
     snap('mobilepanel')
     page.click('#close')
-    page.locator('#level select').select_option(index=2)
-    click('Beleven','#tools')
+    page.click('#edit')
+    tab('Ruimtes')
+    click('Dakterras','aside')
     assert 'terras' in report().lower() or check('ctx.floor')==2
     page.set_viewport_size({'width':1366,'height':865})
-    page.locator('#level select').select_option(index=0)
+    tab('Ruimtes')
+    click('Woonlaag','aside')
+    click('Ontwerpen','#modes')
     # Plan a wall, reuse the product, and update the status without changing its colour.
     def wall(key):
         page.evaluate('key=>{const h=inspectScene().ctx.home;window.testPaint(h.paintParts.find(m=>m.userData.paint===key))}',key)
@@ -226,7 +251,7 @@ with sync_playwright() as playwright:
     page.get_by_label('Kleur uit dit huis').select_option(index=1)
     click('Bewaar kleur')
     assert state()['wallPaint']['0:muur 0:right']['mix']=='X-44'
-    click('Planning','#tools')
+    click('Planning','#modes')
     page.locator('#projectPlan .planCard select').first.select_option('Klaar')
     assert '1 van 2 klaar' in page.locator('.planSummary').inner_text()
     click('＋ Taak')

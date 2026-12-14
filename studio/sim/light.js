@@ -51,10 +51,12 @@ function daylight(ctx){
   const twilight=4*night*day
   for(const [i,m] of planes.entries()){
    m.material.color.setRGB(.034+.966*day,.06+.94*day,.155+.845*day)
+   m.visible=!pref.hideView
+   if(pref.cloudy)m.material.color.multiplyScalar(.68)
    m.material.color.r+=twilight*.07
-   overlays[i].material.opacity=night**1.65;overlays[i].visible=night>0&&ctx.gpu
+   overlays[i].material.opacity=night**1.65;overlays[i].visible=night>0&&ctx.gpu&&!pref.hideView
   }
-  const sky=new Je(0x101c38).lerp(new Je(0xc3dfec),day)
+  const sky=new Je(0x101c38).lerp(new Je(pref.cloudy?0x9caab1:0xc3dfec),day)
   if(ctx.walk){scene.background=sky;if(scene.fog)scene.fog.color.copy(sky)}
   contacts.visible=ctx.gpu&&pref.quality===3&&ctx.floor<2
   const positions=[

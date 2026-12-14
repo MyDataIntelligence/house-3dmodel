@@ -25,12 +25,12 @@ function installSimulation(ctx){
   if(bt!==1)openTab(1)
   Yn(false)
   const ok=inspector.show(hit)
-  if(ok){const p=$('aside article');p.prepend($('#inspectPart'));p.scrollTop=0}
+  if(ok){const p=$('aside article');p.querySelector('.subNav').after($('#inspectPart'));p.scrollTop=0}
   return ok
  }
- const hub=btn('Beleven',()=>openTab(5),'hub')
+ const camera=box($('main'),'nav');camera.id='cameraMode';camera.setAttribute('aria-label','Perspectief')
  const tools=$('#tools')
- tools.prepend(hub)
+
  const more=btn('Meer',()=>expand(!tools.classList.contains('expanded')),'moreTools')
  function expand(on){
   tools.classList.toggle('expanded',on)
@@ -39,10 +39,10 @@ function installSimulation(ctx){
   if(!on)tools.scrollTop=0
  }
  more.title='Extra bediening en snelkoppelingen'
- tools.prepend(more,$('#wall-paint-open'))
+ tools.prepend(more);$('#wall-paint-open').hidden=true
  expand(false)
  document.addEventListener('pointerdown',e=>{
-  if(tools.classList.contains('expanded')&&!tools.contains(e.target)&&!e.target.closest('#quick,#pad'))expand(false)
+  if(tools.classList.contains('expanded')&&!tools.contains(e.target)&&!e.target.closest('#quick,#pad,#cameraMode,#map,#level,#compare,#address'))expand(false)
  },true)
  tools.addEventListener('click',e=>{
   if(!e.target.closest('.moreTools,#plus,#minus,#cut'))expand(false)
@@ -168,7 +168,7 @@ function installSimulation(ctx){
   const door=world.doors.find(d=>d.id===id)
   if(door&&entry.isDoor(id)&&rec.on){
    entry.manual(door)
-   if(!automatic&&bt===5)Ht()
+   if(!automatic&&bt===4)Ht()
    return
   }
   const amount=rec.on?0:door?unlocked(door):1
@@ -180,7 +180,7 @@ function installSimulation(ctx){
   rec.autoSide=automatic&&door?entry.side(door):0
   rec.latched=false;rec.wait=false
   rec.on=amount>0;rec.goal=rec.angle*amount;tone(225,.19)
-  if(!automatic&&bt===5)Ht()
+  if(!automatic&&bt===4)Ht()
   redraw()
  }
  function walk(dest,dir,ramp){
@@ -221,13 +221,14 @@ function installSimulation(ctx){
  const weave=new Ma(grain);weave.wrapS=weave.wrapT=1000;weave.repeat.set(7,7)
  let lightKey=''
  function lighting(){
-  const {hour,quality}=pref,key=hour+'/'+quality+'/'+Se+'/'+ot
+  const {hour,quality}=pref,key=hour+'/'+quality+'/'+Se+'/'+ot+'/'+pref.cloudy
   sky.update(pref)
   if(key===lightKey)return
   lightKey=key
   const classic=quality===1&&hour===14,day=clamp(Math.sin((hour-6)*Math.PI/14),0,1),t=(hour-13)*.215
   sun.position.set(...(classic?[13,17,1]:[4+Math.sin(t)*18,3+day*16,-5+Math.cos(t)*14]))
   sun.intensity=classic?2.1:day*(quality>=2?2.55:2)
+  if(pref.cloudy)sun.intensity*=.24
   sun.color.set(classic?16773081:day>.72?0xffefdb:0xffae72)
   if(ambient){
    ambient.intensity=classic?1.9:(quality===3?.46:.76)+day*(quality===3?.97:1.05)
@@ -296,6 +297,11 @@ function installSimulation(ctx){
   remote()
   redraw()
  }
+ const isGlass=id=>id?.startsWith('glass-')||id==='door-0-9'
+ function windowInfo(id){
+  et=Se?0:id==='door-0-9'?6:id.includes('window-28-')?0:id.includes('window-20-')?3:id.includes('window-37-')?2:1
+  hud.replaceChildren();openTab(4)
+ }
  function interact(m,hit){
   let g=m
   while(g&&!home.items[g.name])g=g.parent
@@ -306,16 +312,10 @@ function installSimulation(ctx){
   if(divider){chosen=divider;openTab(6);return true}
   if(control){
    toggle(control)
-   if(!Ts()&&!document.body.classList.contains('collapsed')){
-    if(control.startsWith('glass-')){
-     const room=Se?0:control.includes('window-28-')?0:control.includes('window-20-')?3:control.includes('window-37-')?2:1
-     et=room;openTab(4)
-    }else if(entry.isDoor(control)||control==='upperwindow'){
-     openTab(5)
-     const link=[...document.querySelectorAll('aside [data-remote]')].find(b=>b.dataset.remote===control)
-     if(link){const group=link.closest('details');if(group)group.open=true;link.classList.add('activeControl');link.scrollIntoView({block:'center'})}
-    }else if(control==='pui')openTab(3)
-   }
+   if(isGlass(control)){
+    if(!document.body.classList.contains('collapsed'))windowInfo(control)
+    else hud.append(btn('Raambekleding',()=>windowInfo(control)))
+   }else if(control==='pui'&&!document.body.classList.contains('collapsed'))openTab(3)
    return true
   }
   if(paint){
@@ -324,13 +324,13 @@ function installSimulation(ctx){
   }
   if(!g&&!shop){hint.textContent='';return inspect(hit)}
   if(g){
-   if(!g.userData.current&&!Ts()&&!document.body.classList.contains('collapsed'))qc(g.name)
+   if(!g.userData.current&&!document.body.classList.contains('collapsed'))qc(g.name)
    const code=g.userData.code
    if(isSeat(code)){
     hud.append(btn('Zitten',()=>sit(g.name,false,hit.point),'primary'))
     if(/bed|regalo/.test(code))hud.append(btn('Liggen',()=>sit(g.name,true,hit.point)))
    }
-   if(!g.userData.current&&(Ts()||document.body.classList.contains('collapsed')))hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
+   if(!g.userData.current&&document.body.classList.contains('collapsed'))hud.append(btn('Aanpassen',()=>{hud.replaceChildren();qc(g.name)}))
   }
   if(shop)hud.append(btn('Product',()=>showFurnitureShop(shop)))
   hud.append(btn('Kleur',()=>inspect(hit)))
@@ -342,7 +342,7 @@ function installSimulation(ctx){
   home.layers[Se].traverseVisible(m=>{if(m.isMesh&&!m.userData.mask&&(picking||!m.material.transparent||m.userData.control||m.userData.part?.startsWith('vloer')))meshes.push(m)})
   return ray.intersectObjects(meshes,false)[0]
  }
- const menu=furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall:id=>{chosen=id;openTab(6)}})
+ const menu=furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,isGlass,windowInfo,editWall:id=>{chosen=id;openTab(6)}})
  function tap(ray){
   if(!ctx.walk&&(Y.stack||Y.street)&&!measure&&!picking)return false
   const hit=pick(ray)
@@ -360,6 +360,7 @@ function installSimulation(ctx){
   if(inspector.opened())inspector.restore()
   if(!ctx.walk&&bt!==6){
    if(hit.object.userData.divider){chosen=hit.object.userData.divider;openTab(6);return true}
+   if(isGlass(hit.object.userData.control)){windowInfo(hit.object.userData.control);return true}
    if(hit.object.parent?.userData?.code){qc(hit.object.parent.name);return true}
    if(hit.object.userData.control&&bt!==1){toggle(hit.object.userData.control);return true}
    return inspect(hit)
@@ -473,7 +474,7 @@ function installSimulation(ctx){
   if(Se===2){box(p,'p','','Bewerk de binnenwanden op de derde en vierde verdieping.');return}
   box(p,'h3','','Wanden en doorgangen')
   box(p,'p','','Klik op een recht binnenwanddeel of voeg een wand toe. Pas de maten in centimeters aan. Controleer de aansluitingen in bovenaanzicht.')
-  p.append(btn('+ Scheidingswand',()=>newWall(),'primary field'),btn('Twee punten meten',tape))
+  p.append(btn('+ Scheidingswand',()=>newWall(),'primary field'))
   const list=(Y.structures||[]).filter(b=>b.level===Se)
   if(list.length){
    const row=box(p,'div','palette')
@@ -499,19 +500,25 @@ function installSimulation(ctx){
   box(p,'small','','Ontwerpschets. De draagfunctie is onbekend. Bestaande kozijnen, wandbekleding en leidingen verplaatsen niet mee.')
  }
  function experience(p){
-  box(p,'h3','','Beeldkwaliteit')
+  box(p,'h3','','Daglicht en sfeer')
+  const weather=box(p,'div','simChoices')
+  for(const [name,v] of [['Helder',false],['Bewolkt',true]])weather.append(btn(name,()=>{pref.cloudy=v;persist();lighting();Ht()},!!pref.cloudy===v?'active':''))
+  const view=box(p,'label','','Uitzicht door ramen')
+  const show=box(view,'input');show.type='checkbox';show.checked=!pref.hideView
+  show.onchange=()=>{pref.hideView=!show.checked;persist();lighting();redraw()}
+  const appearance=()=>{box(p,'h3','','Beeldkwaliteit')
   const row=box(p,'div','simChoices')
   ;['Licht','Klassiek','Detail','Studio'].forEach((label,i)=>{
    const b=btn(label,()=>{pref.quality=i;persist();lighting();Ht()},pref.quality===i?'active':'')
    b.disabled=!ctx.gpu;row.append(b)
   })
   box(p,'small','',ctx.gpu?['Voor mobiel, zonder schaduwen.','De vertrouwde weergave bij 14 uur.','Meer resolutie, reliëf en warmer licht.','Contactschaduwen en lokale lichtbronnen. Geschikt voor krachtigere apparaten.'][pref.quality]:'Softwareweergave actief. Voor alle kwaliteitsstanden is WebGL 2 nodig.')
+  }
   slider(p,'Tijd',pref.hour,0,23,' u',v=>{pref.hour=v;persist();lighting();times.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',[8,14,19,23][i]===v))})
   slider(p,'Binnenlicht',pref.indoor??80,0,100,'%',v=>{pref.indoor=v;persist();lighting();redraw()})
   const times=box(p,'div','simChoices')
   for(const [hour,label] of [[8,'Ochtend'],[14,'Dag'],[19,'Avond'],[23,'Nacht']])times.append(btn(label,()=>{pref.hour=hour;persist();lighting();Ht()},pref.hour===hour?'active':''))
-  box(p,'h3','','Leefbaarheid')
-  p.append(btn('Test mijn inrichting',report,'field primary'),btn('Afstand meten',tape))
+  appearance()
   box(p,'h3','','Rondlopen')
   if(!ctx.walk)p.append(btn('Start in '+oa(et),()=>cn(et)))
   for(const [label,key,min,max] of [['Lengte','height',140,210],['Breedte','diameter',34,84]])
@@ -521,15 +528,6 @@ function installSimulation(ctx){
    el.onchange=()=>{pref[key]=el.checked;persist();tone(190)}
   }
   box(p,'p','','Sleep om te kijken en loop met WASD of de pijlen. Tik op een deur, raam, stoel of bed. Met E bedien je wat je aankijkt. F bedient de dichtstbijzijnde deur. Bij automatisch openen sluit de deur na het passeren. Esc stopt de actie.')
-  const controls=[...home.sceneControls].filter(([id,r])=>r.level===Se&&r.hinge&&home.visibleInScene(r.hinge)&&r.hinge.children.some(m=>m.visible))
-  if(controls.length){
-   box(p,'h3','','Bediening op afstand')
-   for(const [id,r] of controls){
-    const pos=r.hinge.position,near=_n[Se].slice(0,Se?4:8).sort((a,b)=>Math.hypot(a[2]-pos.x,a[3]-pos.z)-Math.hypot(b[2]-pos.x,b[3]-pos.z))[0]
-    const b=btn((/glass-|upperwindow/.test(id)?'Raam':id.startsWith('guest')?'Kast':'Deur')+' · '+near[0]+' '+(controls.findIndex(c=>c[0]===id)+1),()=>toggle(id),'item remote')
-    box(b,'strong','',r.on?'Sluiten':'Openen');b.dataset.remote=id;p.append(b)
-   }
-  }
  }
  const sidebar=studioPanel(ctx,{btn,box,inspect,selectPart,report,tape,toggle})
  function panel(p){
@@ -563,7 +561,11 @@ function installSimulation(ctx){
     first.before(filter);filter.oninput=()=>p.querySelectorAll('.item').forEach(n=>n.hidden=!n.textContent.toLowerCase().includes(filter.value.toLowerCase()))
    }
   }
-  $('#tabs').querySelectorAll('button').forEach((b,i)=>{b.disabled=Se===2&&i===4;b.setAttribute('aria-pressed',String(i===bt))})
+  if(bt===3||bt===6){
+   const check=box(p,'div','planTools')
+   check.append(btn('Afstand meten',tape,''),btn('Test mijn inrichting',report,''))
+   p.prepend(check)
+  }
   sidebar.render(p)
   if(bt===2)for(const b of p.querySelectorAll('[data-furniture]')){
    b.oncontextmenu=e=>{if(menu.show(home.items[b.dataset.furniture],null,e.clientX,e.clientY))e.preventDefault()}
@@ -593,7 +595,7 @@ function installSimulation(ctx){
   }
   if(!ctx.walk||ctx.stairs||measure||rest||now-clock<240)return
   clock=now
-  if(bt===5)for(const b of document.querySelectorAll('[data-remote]')){
+  if(bt===4)for(const b of document.querySelectorAll('[data-remote]')){
    const r=home.sceneControls.get(b.dataset.remote),text=r.wait?'Open houden':r.on?'Sluiten':'Openen'
    if(b.lastChild.textContent!==text)b.lastChild.textContent=text
   }

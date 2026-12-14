@@ -14594,7 +14594,7 @@ async function z_(i, e, t) {
     B.download = "Statenweg.png", B.href = o.toDataURL(), B.click();
   } };
 }
-const Be = (i) => document.querySelector(i), _n = [[["Woonkamer", 5, 4.35, -6.8, 6.51, -4.28], ["Eethoek", 9, 3.61, -7.88, 5.84, -9.42], ["Keuken", 1, 2.12, -7.53, 0.76, -9.68], ["Slaapkamer", 3, 4.69, -2.64, 6.56, -0.8], ["Hal", 27, 2.34, -2.33, 2.97, -4.31], ["Badkamer", 18, 0.51, -3.57, 1.54, -4.49], ["Hobbykamer", 25, 0.6, -1.25, 3.15, -0.59], ["Trap", 26, 0.44, -1.91, 2.12, -1.91], ["Schuifpui", 8, 5.47, -4.98, 5.92, -8.35], ["Keukenwand", 14, 6.56, -8.07, 2.43, -8.97], ["Relaxhoek", 5, 6.92, -7.59, 8.41, -8.61]], [["Kantoor", 23, 4.2, -3.09, 6.33, -0.81], ["Overloop", 22, 2.42, -1.98, 0.58, -0.91], ["Berging", 39, 2.37, -3.43, 1.08, -4.6], ["Toilet", 22, 3.52, -3.42, 3.4, -4.8], ["Logeerbed", 23, 4.22, -2.03, 7.06, -2.54]], [["Dakterras", 30, 6, -3.54, 7.93, -1.49], ["Uitzicht", 29, 2.15, -3.9, 5.95, -1.3], ["Daklichten", 28, 5.3, -2.2, 1, -5]]], H_ = ["3D-model", "Bovenaan", "Rondlopen", "Volgen"], V_ = ["Ruimtes", "Stijl", "Meubels", "Plan", "Ramen", "Beleven", "Bouwen"], Ra = () => ({ layout: 6, colors: [...ur[bs]], objects: {}, terrace: true, partition: true, openKitchen: false, slide: 40, tile: "ruit" });
+const Be = (i) => document.querySelector(i), _n = [[["Woonkamer", 5, 4.35, -6.8, 6.51, -4.28], ["Eethoek", 9, 3.61, -7.88, 5.84, -9.42], ["Keuken", 1, 2.12, -7.53, 0.76, -9.68], ["Slaapkamer", 3, 4.69, -2.64, 6.56, -0.8], ["Hal", 27, 2.34, -2.33, 2.97, -4.31], ["Badkamer", 18, 0.51, -3.57, 1.54, -4.49], ["Hobbykamer", 25, 0.6, -1.25, 3.15, -0.59], ["Trap", 26, 0.44, -1.91, 2.12, -1.91], ["Schuifpui", 8, 5.47, -4.98, 5.92, -8.35], ["Keukenwand", 14, 6.56, -8.07, 2.43, -8.97], ["Relaxhoek", 5, 6.92, -7.59, 8.41, -8.61]], [["Kantoor", 23, 4.2, -3.09, 6.33, -0.81], ["Overloop", 22, 2.42, -1.98, 0.58, -0.91], ["Berging", 39, 2.37, -3.43, 1.08, -4.6], ["Toilet", 22, 3.52, -3.42, 3.4, -4.8], ["Logeerbed", 23, 4.22, -2.03, 7.06, -2.54]], [["Dakterras", 30, 6, -3.54, 7.93, -1.49], ["Uitzicht", 29, 2.15, -3.9, 5.95, -1.3], ["Daklichten", 28, 5.3, -2.2, 1, -5]]], H_ = ["3D-model", "Bovenaan", "Rondlopen", "Volgen"], V_ = ["Ruimtes", "Kleuren", "Meubels", "Indeling", "Raambekleding", "Omgeving", "Wanden"], Ra = () => ({ layout: 6, colors: [...ur[bs]], objects: {}, terrace: true, partition: true, openKitchen: false, slide: 40, tile: "ruit" });
 let Y = Ra(), Se = 0, ot = 0, bt = 0, et = 0, Lt = "", Jl, zi = [], ms = [], ht;
 const Ts = () => innerWidth <= 850, Yn = (i) => document.body.classList.toggle("collapsed", i);
 Yn(Ts());
@@ -14617,15 +14617,19 @@ function $l(i, e) {
 function G_() {
   try {
     localStorage.setItem("sw115.draft", JSON.stringify(Y));
+    Be("#save").textContent="✓ Lokaal opgeslagen";
+    Be("#save").classList.remove("failed");
   } catch {
-    Wn("Opslag vol. Download het ontwerp via \u2630.");
+    Be("#save").textContent="Opslaan mislukt · download";
+    Be("#save").classList.add("failed");
+    Wn("Opslag vol. Download het ontwerp via Bestanden.");
   }
 }
 function pn() {
   ht.apply(Y, Se, ot, _n[Se][et]), ht.select(Lt), Be("#undo").disabled = !zi.length, Be("#redo").disabled = !ms.length, G_();
 }
 function W_(i) {
-  ot = i, Lt = "", Ht(), i >= 2 ? (ht.visit(_n[Se][et]), Wn("WASD of pijltjes om te lopen \xB7 tik op een deur, raam, airco of douche")) : Wn(i ? "Sleep meubels \xB7 scroll om in te zoomen" : "Sleep om te draaien \xB7 sleep een meubel om het te verplaatsen");
+  ot = i, Lt = "", Ht(), i >= 2 ? (ht.visit(_n[Se][et]), Wn("Sleep om rond te kijken · klik om te bedienen")) : Wn(i ? "Sleep meubels \xB7 scroll om in te zoomen" : "Sleep om te draaien \xB7 sleep een meubel om het te verplaatsen");
 }
 function cn(i) {
   (bt === 4||bt===2) && (bt = 0), et = i, ot = ot < 2 ? 2 : ot, Lt = "", Ht(), ht.visit(_n[Se][i]), Ts() && Yn(true);
@@ -14672,9 +14676,13 @@ function Ht(){
   panel.dataset.key=key
 }
 function renderStudio() {
-  X_(), Yc(), pn(), Be("select").selectedIndex = Se, document.body.classList.toggle("walk", ot >= 2), document.body.classList.toggle("window-mode", bt === 4), Be("#cut").hidden = ot !== 0 || Se === 2, Be("#modes").replaceChildren(...H_.map((r, s) => Ie(r, () => W_(s), s === ot ? "active" : ""))), Be("#tabs").replaceChildren(...V_.map((r, s) => Ie(r, () => {
-    if(s===4&&Se!==2){br();return} bt=s; if(s!==2)Lt="";Ht();
-  }, bt === s ? "active" : "")));
+  X_(), Yc(), pn(), Be("select").selectedIndex = Se, document.body.classList.toggle("walk", ot >= 2), Be("#cut").hidden = ot !== 0 || Se === 2;
+  Be("#modes").replaceChildren(
+    Ie("Ontwerpen",()=>{Yn(false);if(ot>=2)W_(0)},ot<2?"active":""),
+    Ie("Rondlopen",()=>{if(ot<2)W_(2);Yn(true)},ot>=2?"active":""),
+    Ie("Planning",()=>openPlanner())
+  );
+  Be("#cameraMode").replaceChildren(...(ot<2?[0,1]:[2,3]).map(s=>Ie(["3D-model","Bovenaan","Eigen ogen","Volgen"][s],()=>{if(ot!==s)W_(s)},ot===s?"active":"")));
   const i = Se === 0 ? [0, 8, 2, 6, 1, 10] : Se === 1 ? [0, 4, 1, 2] : [0, 1, 2], e = (r) => {
     if (Y.current?.[vn[Se]?.[r]]) return or(_n[Se][r][1]);
     const s = Se === 0 ? { 0: "woonkamer", 1: "eettafel", 10: "relax", 2: Y.tile || "ruit", 3: "slaapkamer", 4: "schoenenbank", 6: "hobbykamer", 8: "schuifpui", 9: nn(Y).openKitchen ? "open-keuken" : "keukenwand" }[r] : Se === 1 ? { 0: "kantoor", 4: "logeerbed" }[r] : r === 0 && Y.terrace ? "terras" : null;
@@ -14692,10 +14700,6 @@ function renderStudio() {
   else if (bt === 3) {if(Se===0)q_(t);else if(Se===1){jc(t);t.append(Ie("Naar het woonplan beneden",()=>{Se=0;cn(0)},"field"))}else t.append(Ie("Terras en dak bekijken",()=>{bt=0;Ht()},"field"))}
   else if (bt === 0) Se !== 2 && (ot >= 2 && vn[Se][et] === "bath" && jc(t), ot < 2 && n("<small>Nu / Plan vergelijkt de hele woning. Kies een kamer om alleen daar te wisselen.</small>"), ot >= 2 && Y.current?.[vn[Se][et]] && n("<p>Nu toont de bestaande indeling zonder losse ontwerpmeubels. De foto\u2019s en plattegronden tonen de verkoopsituatie.</p>"), t.append(Ie("Sfeerbeelden en voorbeelden", () => Ki(Se === 1 ? 6 : 0), "field primary"))), Se === 2 && (t.append(Ie(Y.street ? "Naar de dakweergave" : "Bekijk straatgevel", () => Y.street ? As(2) : Ca(), "field")), Y.street && n("<p>De straatfoto is op de drie zichtbare geveldelen geprojecteerd. De achterzijde is niet gefotografeerd.</p>")), n("<h3>" + ["Derde verdieping", "Vierde verdieping", "Dak"][Se] + "</h3>"), _n[Se].forEach(([r, s], o) => t.append(Ie(e(o) + "<span>" + oa(o) + "</span>\u203A", () => cn(o), "item " + (ot >= 2 && o === et ? "active" : "")))), n("<p>Tik op een ruimte voor het 3D-beeld. De miniaturen combineren verkoopfoto\u2019s en ontwerpbeelden.</p>"), t.append(Ie("Foto\u2019s en tekeningen \xB7 44", () => zt(0), "field")), Se !== 2 && (t.append(Ie("Dak en luchtfoto", ls, "field"), Ie("Straatfoto", () => zt(2), "field"), Ie("Bekijk uitzichtfoto\u2019s", () => zt(16), "field")), ht.gpu && t.append(Ie(Y.photos === false ? "Gebruik verkoopfoto\u2019s buiten" : "Gebruik 3D-buurt buiten", () => vt(() => Y.photos = Y.photos === false), "field")), n("<small>Fotodecor uit de verkoopserie. De kijkhoeken zijn bij benadering.</small>"));
   else if (bt === 1) {
-    n('<h3>Roest &amp; linnen</h3><p>Roomwit en terracotta in de hal, roze klei in de slaapkamer en kaneel bij het logeerbed.</p><div id="lookbook"></div>');
-    for (const [s, o, a, l] of [["Hal", 0, 4, "schoenenbank"], ["Slaapkamer", 0, 3, "slaapkamer"], ["Logeerbed", 1, 4, "logeerbed"]]) Be("#lookbook").append(Ie('<img alt="" src="' + Er(l) + '">' + s, () => {
-      Se = o, Y.street = false, cn(a);
-    }));
     n('<h3>Kleurenpaletten</h3><div class="palette"></div>');
     for (const [s, o] of Object.entries(ur)) Be(".palette").append(Ie("<span>" + o.map((a) => '<i style="background:' + a + '"></i>').join("") + "</span>" + s, () => vt(() => {
       Y.colors = [...o], s === bs && (delete Y.accents, delete Y.carpet);
@@ -14793,9 +14797,10 @@ function j_(i) {
     return;
   }
   const { name: t } = e;
-  i.insertAdjacentHTML("beforeend", '<h3>Gordijnen en rolluiken</h3><div class="palette" id="windowRooms"></div>');
-  for (const r of Yi) Be("#windowRooms").append(Ie(r.name, () => br(r), r === e ? "active" : ""));
-  i.insertAdjacentHTML("beforeend", "<h3>" + t + "</h3>");
+  i.insertAdjacentHTML("beforeend", '<label id="windowRooms">Ruimte<select aria-label="Ruimte met ramen"></select></label>');
+  const rooms=Be("#windowRooms select");
+  Yi.forEach((r,index)=>rooms.add(new Option(r.name,index,false,r===e)));
+  rooms.onchange=()=>br(Yi[rooms.selectedIndex]);
   function n(r, s) {
     const o = Y.shades?.[t]?.[s] || 0;
     i.insertAdjacentHTML("beforeend", "<label>" + r + '<input type="range" min="0" max="100" aria-label="' + r + ' dicht" value="' + o + '"><output>' + o + "%</output></label>");
@@ -14824,16 +14829,14 @@ function j_(i) {
     }));
     i.append(l);
   }
-  t !== "Keuken" && n("Gordijnen", "curtain"), n("Rolluiken", "blind"), i.insertAdjacentHTML("beforeend", "<p>0% is helemaal open. De plaats en kleur zijn een voorstel. Je ziet de wijzigingen bij het rondlopen en met de muren op volle hoogte.</p>"), i.append(Ie("Terug naar ruimtes", () => {
-    bt = 0, Ht();
-  }, "field"));
+  t !== "Keuken" && n("Gordijnen", "curtain"), n("Rolluiken", "blind");
 }
 function br(i = Yi.find((e) => (e.level || 0) === Se && e.room === et) || Yi[Se === 1 ? 5 : 0]) {
   Se = i.level || 0, et = i.room, ot = 2, Lt = "", bt = 4, Ht(), ht.visit([i.name, 0, ...i.eye]), Yn(false), Be("article").scrollTop = 0;
 }
 function q_(i) {
   const e = (n) => i.insertAdjacentHTML("beforeend", n);
-  i.append(Ie("Gordijnen en rolluiken", () => br(), "field")), e("<h3>Badkamer</h3>"), jc(i), e("<h3>Woonkamer en keuken</h3>"), i.append(Ie("Bekijk de bordeauxrode vakkenwand", () => cn(0), "field")), e("<p>Vier deuren, verspringende planken en de bestaande nis. De tv staat op het vaste deel van de scheidingswand.</p>");
+  e("<h3>Badkamer</h3>"), jc(i), e("<h3>Woonkamer en keuken</h3>"), i.append(Ie("Bekijk de bordeauxrode vakkenwand", () => cn(0), "field")), e("<p>Vier deuren, verspringende planken en de bestaande nis. De tv staat op het vaste deel van de scheidingswand.</p>");
   const t = (n, r) => {
     const s = document.createElement("label");
     s.textContent = n;
@@ -14982,8 +14985,8 @@ In.onkeydown = (i) => {
   Be("#hero") && ["ArrowLeft", "ArrowRight"].includes(i.key) && zt(ri + (i.key === "ArrowLeft" ? -1 : 1));
 };
 Be("#address").onclick = () => zt(0);
-Be("#edit").onclick = () => {if(bt===4){bt=0;Ht()}Yn(false)};
-Be("#close").onclick = () => {ht.sim.cancelEdit();if(bt===4){bt=0;Ht()}Yn(true)};
+Be("#edit").textContent="Paneel";Be("#edit").onclick = () => Yn(false);
+Be("#close").onclick = () => {ht.sim.cancelEdit();Yn(true)};
 try {
   if (ht = await z_(Be("#stage"), qc, (i) => {
     St(), Object.assign(Y.objects[i.name] ??= {}, { x: i.position.x, z: i.position.z });

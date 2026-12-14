@@ -16,9 +16,9 @@ De simulator gebruikt de daadwerkelijk gepubliceerde woning uit versie 39, inclu
 - space.js bepaalt grondvlakken en doorzoekbare ruimte. simulation.js bevat de koppeling met de scène, beweging, interacties, metingen, verlichting en de controle van routes. sim.css verzorgt het paneel op groot en klein scherm.
 - build.mjs voegt de twee uitbreidingen vóór de bestaande runtime samen in één ES-module. Houd de lokale namen in de adapters gescheiden van die van de runtime.
 - De bestaande ontwerpen blijven beschikbaar in dezelfde browser. Nieuwe wanden staan in structures in het ontwerp. Lengte, breedte, geluid en beeldkwaliteit staan apart in sw115.sim.
-- Beleven geeft toegang tot het rapport per verdieping. Kies een regel om de route op de kaart af te spelen. Gebruik de schuif voor lichaamsbreedte om een bredere doorgang te testen. Het rapport toont de route in de actuele opstelling en vergelijkt die met 20 cm extra breedte.
+- Verbouwen geeft toegang tot het rapport per verdieping. Kies een regel om de route op de kaart af te spelen. Gebruik de schuif voor lichaamsbreedte om een bredere doorgang te testen. Het rapport toont de route in de actuele opstelling en vergelijkt die met 20 cm extra breedte.
 - Tik bij Rondlopen op een zichtbaar meubel, raam of deur of gebruik E. Hiervoor geldt geen maximale afstand. Slapen verzet de gesimuleerde klok. Esc annuleert een meting of laat je opstaan.
-- Kies Bouwen en klik op een recht wanddeel of maak een nieuwe scheidingswand. Buitenmuren en afzonderlijke afwerklagen zijn niet ontworpen om te verbouwen. De editor controleert de constructie niet.
+- Kies Verbouwen → Wanden en klik op een recht wanddeel of maak een nieuwe scheidingswand. Buitenmuren en afzonderlijke afwerklagen zijn niet ontworpen om te verbouwen. De editor controleert de constructie niet.
 
 ## Grenzen van de simulatie
 
@@ -30,7 +30,7 @@ De klok stuurt sfeerlicht en simuleert geen zonbaan. Detail voegt materiaalreli�
 
 - Inrichten koppelt selectie en navigatie aan elkaar. Ctrl+K of het vergrootglas zoekt door ruimtes, meubels en functies. Op een telefoon verschijnen de bewerkingsopties onder het model.
 - F schakelt de dichtstbijzijnde deur. Bij automatisch openen wacht de deur tot de gebruiker de opening voorbij is. Handmatig sluiten op de drempel stelt het sluiten uit. Open houden annuleert dit. Voor het lopen gebruikt doors.js de drempel als blokkade tot het deurblad voldoende ver gedraaid is. Het open blad is daarna passeerbaar zodat het je niet kan insluiten. De simulatie van de draaicirkel voor obstakels in het ontwerp blijft actief.
-- Details selecteert één geometrisch onderdeel, ook van een vaste inrichting. De kleurenkaart heeft directe voorvertoning en slaat wijzigingen in coatings of wallPaint op. Verfdetails biedt de bestaande deelvlakken en productcodes. Verzamelobjecten zonder eigen modelidentiteit delen soms een afwerking. Een functionele bediening zoals openen is alleen beschikbaar waar zo'n handeling gemodelleerd is.
+- Details selecteert één geometrisch onderdeel, ook van een vaste inrichting. De kleurenkaart heeft directe voorvertoning en slaat wijzigingen in coatings of wallPaint op. Verf en taak biedt de bestaande deelvlakken en productcodes. Verzamelobjecten zonder eigen modelidentiteit delen soms een afwerking. Een functionele bediening zoals openen is alleen beschikbaar waar zo'n handeling gemodelleerd is.
 - Studio gebruikt lokale lichtbronnen, contactschaduwen en materiaalreliëf. De tijd regelt de kleur van de omgeving en de gesimuleerde raamverlichting in de twee straatfoto's. Binnenlicht regelt de lokale lichtsterkte. Het zijn geen live beelden. In Licht staan extra puntlichten uit.
 - In Volgen gebruikt body.js een geleed figuur met gestileerde loop-, trap-, reik- en rustbewegingen. Rondlopen toont een eerstepersoonsperspectief. Het model heeft geen gesimuleerde vingers of exacte handcontacten.
 
@@ -45,3 +45,7 @@ In Plan kun je onder andere draaien, dupliceren, verbergen en de maten aanpassen
 Via Planning kun je een taak aanmaken of een muur kiezen. Bewaar merk, kleurnaam, mengcode en afwerking bij de muurzijde. Een eerdere kleur kiezen kopieert de verfgegevens. De status, het budget en de datum blijven per muur onafhankelijk. De schermkleur is een benadering. Het ontwerp wordt lokaal opgeslagen, inclusief taken. Lijst opslaan downloadt de gefilterde planning als tekst.
 
 Bij Zitten bepaalt de klikpositie je plek op de bank of de bedrand. Klik zittend opnieuw op hetzelfde meubel om te verschuiven. Vanuit de bank kun je de tv en soundbar schakelen. Kijk naar tv richt de camera op het midden van het scherm. De afstand loopt van oog tot schermcentrum. De hoek is gemeten ten opzichte van de loodlijn op het scherm. De televisie toont een gesimuleerd landschap.
+
+### Navigatie vanaf versie 47
+
+Ontwerpen opent het paneel met Ruimtes, Inrichten, Verbouwen en Omgeving. Inrichten bundelt meubels, kleuren en raambekleding. In Verbouwen staan de indeling, wanden, meetfunctie en routecontrole. Omgeving regelt daglicht, bewolking, uitzicht, kwaliteit en loopgedrag. De bewolking is een simulatie. Rondlopen klapt het paneel in. Via Meer kun je de camera op Volgen zetten. Planning opent de taken en de verflijst. Het vinkje onderaan geeft aan of het huidige ontwerp in deze browser is opgeslagen. Met Bestanden maak je een benoemde versie of exporteer je een kopie.

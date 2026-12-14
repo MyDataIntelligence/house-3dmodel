@@ -15,6 +15,36 @@ function studioPanel(ctx,opts){
  ]
  function icon(i){return '<svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'}
  const top=$('aside section .row')
+ top.querySelector('h1').textContent='Woonstudio'
+ $('#save').title='Automatisch opgeslagen in deze browser · bekijk of download je ontwerpen'
+ $('#files').textContent='Bestanden'
+ const groups=[
+  ['Ruimtes',0,[0]],['Inrichten',2,[2,1,4]],['Verbouwen',6,[3,6]],['Omgeving',5,[5]]
+ ]
+ function navigate(i){
+  if(i===4){
+   const room=Yi.find(r=>(r.level||0)===Se&&r.room===et)
+   if(!room)return br()
+  }
+  Lt='';bt=i;Ht()
+ }
+ function navigation(p){
+  const tabs=$('#tabs');tabs.replaceChildren()
+  for(const [name,index,ids] of groups){
+   const active=ids.includes(bt)
+   const b=btn(name,()=>navigate(ids[0]),active?'active':'')
+   b.insertAdjacentHTML('afterbegin',icon(index))
+   b.setAttribute('aria-pressed',String(active));tabs.append(b)
+   if(!active||ids.length===1)continue
+   const nav=document.createElement('nav');nav.className='subNav';nav.setAttribute('aria-label',name)
+   for(const i of ids){
+    if(i===4&&Se===2)continue
+    const t=btn(V_[i],()=>navigate(i),bt===i?'active':'')
+    t.setAttribute('aria-pressed',String(bt===i));nav.append(t)
+   }
+   p.prepend(nav)
+  }
+ }
  const search=btn('',()=>find(),'finder')
  search.setAttribute('aria-label','Zoek in de woning');search.title='Zoeken (Ctrl + K)';search.innerHTML=icon(7);top.querySelector('h1').after(search)
  const palette=document.createElement('dialog');palette.id='commands';document.body.append(palette)
@@ -26,16 +56,18 @@ function studioPanel(ctx,opts){
   const into=(tab,match)=>()=>{
    Yn(false);bt=tab;Lt='';Ht()
    const node=[...document.querySelectorAll('aside article h3,aside article label')].find(n=>match?.test(n.textContent))
+   if(node?.closest('details'))node.closest('details').open=true
    node?.scrollIntoView({block:'center'})
   }
   V_.forEach((name,i)=>add(name,'Inrichten',()=>{Yn(false);if(i===4)br();else into(i)()}))
+  add('Planning','Taken en budget',()=>openPlanner())
   add('Verf en wandkleuren','Stijl',()=>openPlanner())
   add('Onderdeel kiezen en kleuren','Stijl',()=>{Yn(true);selectPart(true)})
-  add('Afstand meten','Bouwen',()=>{Yn(true);tape()})
-  add('Test mijn inrichting','Beleven',report)
+  add('Afstand meten','Verbouwen',()=>{Yn(true);tape()})
+  add('Test mijn inrichting','Omgeving',report)
   add('Gordijnen en rolluiken','Ramen',()=>br())
-  add('Nacht, tijd en verlichting','Beleven',into(5,/Tijd/))
-  add('Deuren automatisch openen','Beleven',into(5,/automatisch/))
+  add('Nacht, tijd en verlichting','Omgeving',into(5,/Tijd/))
+  add('Deuren automatisch openen','Omgeving',into(5,/automatisch/))
   add('Verbouwplan en tegels','Plan',()=>{if(Se!==0)As(0);into(3,/Verbouwplan/)()})
   add('Badkamer verplaatsen','Plan',()=>{if(Se===2)As(1);into(3,/Badkamer/)()})
   add('Winkels en producten','Meubels',()=>$('#furniture-shop-open').click())
@@ -67,7 +99,7 @@ function studioPanel(ctx,opts){
    if(bt===0||bt===4||bt===6||bt===2&&Lt&&i===1||bt===5&&i<3)continue
    const key=Se+'-'+bt+'-'+name
    const details=document.createElement('details')
-   details.open=openGroups.get(key)??(bt===2?(Lt?false:i!==0):bt===1?i<=1:bt===5?false:true)
+   details.open=openGroups.get(key)??(bt===2?!Lt&&i!==0:bt===1||bt===5?i===0:true)
    const head=box(details,'summary','',name)
    head.onclick=()=>openGroups.set(key,!details.open)
    title.before(details)
@@ -77,7 +109,7 @@ function studioPanel(ctx,opts){
  }
  function render(p){
   p.dataset.tab=bt
-  $('#tabs').querySelectorAll('button').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',icon(i)))
+  navigation(p)
   if(bt===0){
    const rooms=[...p.querySelectorAll('.item')]
    if(rooms.length){
@@ -91,9 +123,10 @@ function studioPanel(ctx,opts){
     p.prepend(levels,heading,tiles)
    }
   }
-  if(bt===1){
-   const b=btn('Kies een kleur in het model',()=>{if(Ts())Yn(true);selectPart(true)},'field primary')
-   p.prepend(b)
+  if(bt===0){
+   const links=box(p,'div','sourceLinks')
+   links.append(btn('Alle foto’s',()=>zt(0),''),btn(Se===2?'Luchtfoto':'Plattegrond',()=>Se===2?ls():zt(Se?39:38),''))
+   p.querySelector('.floorButtons')?.after(links)
   }
   if(bt===4){
    const group=box(p,'div','glassChoices')
@@ -107,6 +140,7 @@ function studioPanel(ctx,opts){
    if(group.children.length)group.before(Object.assign(document.createElement('h3'),{textContent:'Ramen bedienen'}))
   }
   fold(p)
+  if(bt===4)for(const d of p.querySelectorAll('details'))d.open=true
  }
  return {render}
 }

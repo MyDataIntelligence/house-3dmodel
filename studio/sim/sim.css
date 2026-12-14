@@ -219,3 +219,56 @@ body:not(:has(#tools.expanded)) #quick{display:none!important}
 aside .objectCard{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;padding:9px 10px}
 aside .objectCard .itemActions{font-size:12px;white-space:nowrap;margin:0;padding:7px 10px}
 #tools.expanded{z-index:5}
+/* Three work modes, with camera choice separate from the design inspector. */
+aside #tabs,body:not(.collapsed) aside #tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:12px 0 0;background:#f2f3ed;padding:4px;border-radius:16px}
+aside #tabs button,body:not(.collapsed) aside #tabs button{font-size:12px;font-weight:600;letter-spacing:-.25px;padding:10px 0}
+#cameraMode,.subNav,.sourceLinks,.planTools{display:flex;gap:4px;align-items:center}
+#cameraMode{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);border-radius:24px;padding:4px;background:var(--paper);box-shadow:var(--shadow);white-space:nowrap}
+#cameraMode button,.subNav button,.planTools button,.sourceLinks button{padding:9px 12px;font-size:13px;border-radius:12px}
+#cameraMode button{border-radius:22px}
+.subNav,.sourceLinks,.planTools{margin-bottom:14px}
+.subNav{border-bottom:1px solid var(--line);gap:10px}
+.subNav button{flex:1;padding:8px 0 10px;border-radius:0;color:#58665d;font-weight:550;border-bottom:3px solid transparent}
+.subNav button.active{border-color:var(--pine);color:var(--pine);background:none}
+.sourceLinks{margin:10px 0 0}
+.planTools button,.sourceLinks button{flex:1;background:#edf2eb;font-weight:550;color:var(--pine);padding:10px 4px}
+.sourceLinks+h3{display:none}
+aside #save,aside #save:hover{flex:1;text-align:left;background:none;color:#406451;font-weight:500;font-size:12px;padding:6px 0;box-shadow:none}
+aside #save.failed{color:#982a20}
+aside #files{font-size:13px;padding:7px 12px;background:#eef0e9}
+aside footer{padding:8px 18px}
+#tools .moreTools{color:var(--pine)}
+body.walk:not(:has(#tools.expanded)) :is(#tray,#map,#level,#compare,#address),
+body.collapsed:not(.walk) #cameraMode,
+body.walk:not(:has(#tools.expanded)) #cameraMode,
+body:has(.simHud:not(:empty)) #cameraMode,
+body:has(#tools.expanded).walk #tray{display:none!important}
+body.walk.collapsed header{justify-content:flex-end}
+body.walk:not(:has(#tools.expanded)) .simHud{bottom:22px}
+body.walk:not(:has(#tools.expanded)) .simHint,body.walk:not(:has(#tools.expanded)) .doorKey{bottom:80px}
+@media(min-width:851px){body.walk #modes{top:0}}
+@media(max-width:850px){
+ body:not(.collapsed) aside #tabs button{font-size:11px;padding:6px 1px}
+ body:not(.collapsed) aside #tabs{margin:6px 0 0}
+ body:not(.collapsed):has(#tabs button:not(:first-child).active) #cameraMode{display:none}
+ .subNav{margin-bottom:9px}
+ body.walk:not(:has(#tools.expanded)) #pad{bottom:10px}
+ body.walk:not(:has(#tools.expanded)) .simHud{bottom:102px}
+ body.walk:not(:has(#tools.expanded)) .simHint,body.walk:not(:has(#tools.expanded)) .doorKey{bottom:156px}
+ body.walk:not(:has(#tools.expanded)) #tools{top:12px;left:12px;transform:none}
+ #cameraMode{bottom:12px}
+}
+aside #files{width:auto;flex:none}
+aside #save{min-width:0}
+#windowRooms{display:flex;align-items:center;gap:12px}
+#windowRooms select{width:auto;min-width:0;flex:1}
+#projectPlan .planRow h2{flex:1}
+body:has(#projectPlan[open]) #modes button.active{background:none;color:inherit}
+body:has(#projectPlan[open]) #modes button:last-child{background:var(--pine);color:white}
+@media(min-width:950px){
+ #projectPlan{margin:auto 0 auto auto;border-radius:20px 0 0 20px;max-height:100dvh;height:100dvh;width:430px}
+ #projectPlan::backdrop{background:#10291e19}
+}
+@media(max-width:850px){
+ body:not(.walk).collapsed:has(#tools.expanded) #cameraMode{display:flex;bottom:170px}
+}

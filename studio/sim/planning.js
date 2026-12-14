@@ -127,6 +127,10 @@ function openPlanner(object){
    for(const v of phases)state.add(new Option(v,v))
    state.value=d.phase||phases[0]
    state.onchange=()=>{const pos=dialog.scrollTop;vt(()=>{(d.wall?Y.wallPaint:Y.jobs)[d.key].phase=state.value});render();dialog.scrollTop=pos}
+   const roomIndex=_n[d.level]?.findIndex(r=>r[0]===d.room)
+   if(roomIndex>=0&&!d.object)planButton(row,'Naar ruimte',()=>{
+    dialog.close();Se=d.level;Y.street=false;bt=0;cn(roomIndex)
+   })
    if(d.wall){
     const mesh=ht.home.paintParts.find(m=>m.userData.paint===d.key)
     if(mesh)planButton(row,'Verf wijzigen',()=>{dialog.close();showWallPaint(mesh)})

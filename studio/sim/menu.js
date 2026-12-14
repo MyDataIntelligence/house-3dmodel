@@ -1,5 +1,5 @@
 // The same menu is used for right click, long press and the furniture list.
-function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
+function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,isGlass,windowInfo,editWall}){
  const {canvas,home}=ctx
  const menu=document.createElement('div')
  menu.id='objectMenu';menu.hidden=true;menu.setAttribute('role','menu')
@@ -72,6 +72,7 @@ function furnitureActions(ctx,{pick,inspect,sit,leave,toggle,btn,editWall}){
   for(const key of controls){
    if(!visible)continue
    const label={'living-tv':'Televisie','living-soundbar':'Soundbar','oven-door':'Oven','closet-links':'Linkerdeur','closet-rechts':'Rechterdeur','cabinet-0':'Linker schuifdeur','cabinet-1':'Rechter schuifdeur'}[key]
+   if(isGlass(key))add('Raambekleding','✎',()=>windowInfo(key))
    if(!label)add('Bedienen','◉',()=>toggle(key))
    if(label)add(label+(/living-/.test(key)?' aan / uit':' openen / sluiten'),'◉',()=>toggle(key))
   }
