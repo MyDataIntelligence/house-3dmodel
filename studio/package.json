@@ -1,1 +1,17 @@
-{"name":"statenweg-studio","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build --base=./","preview":"vite preview","test":"npm run build && python tests.py"},"dependencies":{"three":"0.180.0"},"devDependencies":{"vite":"7.3.1"}}
+{
+  "name": "statenweg-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node sim/build.mjs && vite dist",
+    "build": "node sim/build.mjs",
+    "test": "npm run build && python sim/tests.py",
+    "classic": "vite"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.1"
+  }
+}

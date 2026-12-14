@@ -1,0 +1,27 @@
+# Woonstudio · simulator
+
+De simulator gebruikt de daadwerkelijk gepubliceerde woning uit versie 39, inclusief de wandverf, productinformatie, afbeeldingen en keukenvariant. Die versie was uitgebreider dan de losse bronbestanden in studio. engine.js is de leesbaar opgemaakte distributie van die versie met integratiepunten voor de simulator en de aanpassingen in het paneel. Dit bestand bevat ook de gebundelde Three.js-code. Vervang het niet door een oudere build uit de hoofdmap.
+
+## Starten vanuit studio
+
+- npm ci
+- npm run dev bouwt de simulator en serveert dist. Herstart na wijzigingen.
+- npm run build maakt de productieversie. De bestandsnamen bevatten een hash.
+- npm test bouwt en doorloopt de browsertests met Python Playwright en Chromium. Stel desgewenst CHROME_BIN en SNAPSHOTS in.
+- npm run classic opent de eerdere GitHub-bronversie. Gebruik een apart browserprofiel voor die versie om opgeslagen ontwerpen gescheiden te houden.
+
+## Onderdelen
+
+- base bevat de statische bestanden en het woningmodel van versie 39. De 44 bestaande foto's komen uit ../public/media.
+- space.js bepaalt grondvlakken en doorzoekbare ruimte. simulation.js bevat de koppeling met de scène, beweging, interacties, metingen, verlichting en de controle van routes. sim.css verzorgt het paneel op groot en klein scherm.
+- build.mjs voegt de twee uitbreidingen vóór de bestaande runtime samen in één ES-module. Houd de lokale namen in de adapters gescheiden van die van de runtime.
+- De bestaande ontwerpen blijven beschikbaar in dezelfde browser. Nieuwe wanden staan in structures in het ontwerp. Lengte, bereik, geluid en beeldkwaliteit staan apart in sw115.sim.
+- Beleven geeft toegang tot het rapport per verdieping. Kies een regel om de route op de kaart af te spelen. Gebruik de schuif voor lichaamsbreedte om een bredere doorgang te testen. Het rapport toont de route in de actuele opstelling en vergelijkt die met 20 cm extra breedte.
+- Tik bij Rondlopen op een meubel, raam of deur of gebruik E. Slapen verzet de gesimuleerde klok. Esc annuleert een meting of laat je opstaan.
+- Kies Bouwen en klik op een recht wanddeel of maak een nieuwe scheidingswand. Buitenmuren en afzonderlijke afwerklagen zijn niet ontworpen om te verbouwen. De editor controleert de constructie niet.
+
+## Grenzen van de simulatie
+
+Deze simulatie gebruikt de modelmaten. Het raster heeft stappen van 5 cm in vier richtingen, met een startpunt per verdieping en het dichtstbijzijnde vrije punt bij elke bestemming. De test simuleert deuren die na doorgang weer dicht kunnen. De glazen pui behoudt de ingestelde stand. De draairuimtecheck bemonstert 16 standen tegenover meubels en nieuwe scheidingswanden. De virtuele persoon heeft een cirkelvormige voetafdruk. De rechthoekige grondvlakken omvatten soms accessoires of vrije ruimte onder een meubel. Bij een verandering van de plattegrond moeten routes opnieuw worden getest. Een route is geen garantie voor fysieke toegankelijkheid.
+
+De klok stuurt sfeerlicht en simuleert geen zonbaan. Detail voegt materiaalreliëf, resolutie en lichtaccenten toe. De raamstanden zijn ontwerpvoorbeelden. Meubelinteracties gebruiken een camerastandpunt, zonder volledige lichaamsanimatie. De simulator werkt lokaal en bedient geen apparaten in de echte woning.
