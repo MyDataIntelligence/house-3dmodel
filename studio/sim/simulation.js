@@ -581,7 +581,7 @@ function installSimulation(ctx){
  function sync(reset){
   menu.close()
   if(lastLevel!==Se||lastMode!==ot){
-   leave(false);clearMarks();if(measure)tape()
+   leave(false);clearMarks();if(measure)tape();selectPart(false);ctx.cancelDrag()
    lastLevel=Se;lastMode=ot
   }
   partitions();refresh();lighting();if(pref.quality===3)sky.shadows(world);inspector.sync()
